@@ -1,0 +1,245 @@
+---
+title: "Vistas múltiples de las funciones de covarianza espacio-temporales"
+subtitle: "Modelos separables y no separables de la tesis de M.P. Bohórquez (2010)"
+author: "Martha Bohorquez"
+format:
+  html:
+    code-fold: true
+    toc: true
+    toc-depth: 2
+editor: visual
+---
+
+Cada figura muestra la misma función $C(\|h\|,u)$ de seis maneras: dos perspectivas 3D, una vista cenital (mapa de calor con curvas de nivel), cortes en $h$ (un color por cada $u$), cortes en $u$ (un color por cada $h$) y una cascada 3D. El color indica el valor de la covarianza (azul oscuro = bajo, rojo = alto). Solo se usa R base.
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(fig.align = "center", fig.width = 14, fig.height = 9.5,
+                      dpi = 100, dev = "png")
+d <- 2   # dimensión espacial
+
+# ---------------------------------------------------------------- paleta vivida
+pal <- colorRampPalette(c("#30123B", "#4662D7", "#36AAF9", "#1AE4B6", "#72FE5E",
+                          "#C7EF34", "#FABA39", "#F66B19", "#CB2A04", "#7A0403"))(120)
+
+# --------------------------------------------------------- funciones de base
+matern_std <- function(x, v) {
+  out <- x^v * besselK(x, v) / (2^(v - 1) * gamma(v))
+  out[x == 0] <- 1
+  out
+}
+matern <- function(h, s2 = 1, a = 1, v = 0.5) s2 * matern_std(h / a, v)
+expo   <- function(h, s2 = 1, a = 1) s2 * exp(-h / a)
+gauss  <- function(h, s2 = 1, a = 1) s2 * exp(-(h / a)^2)
+
+cressie_huang <- function(s2, a, b) { force(s2); force(a); force(b)
+  function(h, u) s2 / (a^2 * u^2 + 1)^(d / 2) * exp(-b^2 * h^2 / (a^2 * u^2 + 1)) }
+
+gneiting <- function(s2, a, alpha, beta, c, gam) {
+  force(s2); force(a); force(alpha); force(beta); force(c); force(gam)
+  function(h, u) {
+    s <- 1 + a * u^(2 * alpha)
+    s2 / s^(beta * d / 2) * exp(-c * h^(2 * gam) / s^(beta * gam))
+  }
+}
+
+gneiting_matern <- function(s2, a, alpha, beta, c, v, delta = 0) {
+  force(s2); force(a); force(alpha); force(beta); force(c); force(v); force(delta)
+  function(h, u) {
+    s <- a * u^(2 * alpha) + 1
+    s2 / s^(delta + beta * d / 2) * matern_std(c * h / s^(beta / 2), v)
+  }
+}
+
+iaco  <- function(h, u) (1 + abs(h) + abs(u))^(-2)
+dagum <- function(r, lambda = 1, theta = 0.5, eps = 1) {
+  out <- 1 - 1 / (1 + lambda * r^(-theta))^eps; out[r == 0] <- 1; out }
+dagum_sep   <- function(h, u) dagum(h) * dagum(abs(u))
+dagum_nosep <- function(h, u) 0.5 * dagum(h) + 0.5 * dagum(abs(u))
+
+# ------------------------------------------------- superficie 3D con color
+persp_color <- function(h, u, z, zlim, theta, phi, main) {
+  nr <- nrow(z); nc <- ncol(z)
+  zf <- (z[-1, -1] + z[-nr, -1] + z[-1, -nc] + z[-nr, -nc]) / 4
+  cortes <- seq(zlim[1], zlim[2], length.out = length(pal) + 1)
+  idx <- findInterval(zf, cortes, all.inside = TRUE)
+  persp(h, u, z, theta = theta, phi = phi, expand = 0.65, zlim = zlim,
+        col = matrix(pal[idx], nr - 1, nc - 1), border = NA, shade = 0.3,
+        ticktype = "detailed", xlab = "||h||", ylab = "u", zlab = "C(h,u)",
+        main = main, cex.main = 1)
+}
+
+# ------------------------------------------------- las seis vistas de una C(h,u)
+vistas <- function(f, titulo, hmax = 1, umax = 1, n = 80) {
+  h <- seq(0, hmax, length.out = n)
+  u <- seq(0, umax, length.out = n)
+  z <- outer(h, u, f)
+  zlim <- range(z)
+  if (diff(zlim) < 1e-12) zlim <- zlim + c(-1e-6, 1e-6)
+
+  layout(matrix(c(1:6, 7, 7, 7), 3, 3, byrow = TRUE), heights = c(1, 1, 0.13))
+  op <- par(oma = c(0, 0, 2.5, 0)); on.exit({ par(op); layout(1) })
+  par(mar = c(2, 2, 3, 1))
+
+  # 1 y 2: perspectivas
+  persp_color(h, u, z, zlim, theta = -35, phi = 25,
+              main = "Vista 1: perspectiva (h al frente)")
+  persp_color(h, u, z, zlim, theta = 145, phi = 30,
+              main = "Vista 2: otro lado (u al frente)")
+
+  # 3: mapa de calor + curvas de nivel
+  par(mar = c(4, 4, 3, 1))
+  image(h, u, z, col = pal, zlim = zlim, xlab = "||h|| (distancia espacial)",
+        ylab = "u (rezago temporal)", main = "Vista cenital: mapa de calor")
+  contour(h, u, z, nlevels = 10, add = TRUE, labcex = 0.7, col = "black")
+
+  # 4: cortes en h para varios u
+  us <- seq(0, umax, length.out = 6); cu <- pal[round(seq(1, length(pal), length.out = 6))]
+  mh <- sapply(us, function(uv) f(h, rep(uv, length(h))))
+  matplot(h, mh, type = "l", lty = 1, lwd = 3, col = cu, xlab = "||h||",
+          ylab = "C(h,u)", main = "Cortes variando h (un color por u)")
+  legend("topright", legend = sprintf("u = %.2f", us), col = cu, lwd = 3,
+         bty = "n", cex = 0.8); grid()
+
+  # 5: cortes en u para varios h
+  hs <- seq(0, hmax, length.out = 6)
+  mu <- sapply(hs, function(hv) f(rep(hv, length(u)), u))
+  matplot(u, mu, type = "l", lty = 1, lwd = 3, col = cu, xlab = "u",
+          ylab = "C(h,u)", main = "Cortes variando u (un color por h)")
+  legend("topright", legend = sprintf("h = %.2f", hs), col = cu, lwd = 3,
+         bty = "n", cex = 0.8); grid()
+
+  # 6: cascada 3D (una curva en h por cada u)
+  par(mar = c(2, 2, 3, 1))
+  pm <- persp(h, u, z, theta = -60, phi = 22, expand = 0.65, zlim = zlim,
+              col = NA, border = NA, ticktype = "detailed", xlab = "||h||",
+              ylab = "u", zlab = "C(h,u)", main = "Vista 3: cascada")
+  uc <- seq(umax, 0, length.out = 14)           # de atrás hacia adelante
+  cc <- pal[round(seq(length(pal), 1, length.out = 14))]
+  for (k in seq_along(uc))
+    lines(trans3d(h, uc[k], f(h, rep(uc[k], length(h))), pm), col = cc[k], lwd = 2.5)
+
+  # 7: barra de color
+  par(mar = c(3.5, 12, 0.5, 12))
+  zz <- seq(zlim[1], zlim[2], length.out = 200)
+  image(zz, 1, matrix(zz, ncol = 1), col = pal, yaxt = "n",
+        xlab = "C(h,u): covarianza espacio-temporal")
+  box()
+  mtext(titulo, outer = TRUE, font = 2, cex = 1.3)
+  invisible(NULL)
+}
+```
+
+# 1. Cressie-Huang (ejemplo 1.2)
+
+```{r}
+#| label: ch-a
+#| fig-cap: "Cressie-Huang, θ = (1, 1, 1)"
+vistas(cressie_huang(1, 1, 1), "Cressie-Huang  θ = (1, 1, 1)", n = 100)
+```
+
+```{r}
+#| label: ch-b
+#| fig-cap: "Cressie-Huang, θ = (1, 5, 1)"
+vistas(cressie_huang(1, 5, 1), "Cressie-Huang  θ = (1, 5, 1)", n = 100)
+```
+
+```{r}
+#| label: ch-c
+#| fig-cap: "Cressie-Huang, θ = (1, 10, 50): decaimiento muy rápido, la covarianza es alta solo cerca del origen."
+vistas(cressie_huang(1, 10, 50), "Cressie-Huang  θ = (1, 10, 50)", n = 120)
+```
+
+```{r}
+#| label: ch-d
+#| fig-cap: "Cressie-Huang, θ = (1, 0.5, 50)"
+vistas(cressie_huang(1, 0.5, 50), "Cressie-Huang  θ = (1, 0.5, 50)", n = 120)
+```
+
+# 2. Gneiting (ejemplo 1.3)
+
+```{r}
+#| label: gn-a
+#| fig-cap: "Gneiting, θ = (1, 1, 0.5, 0.5, 1, 0.5)"
+vistas(gneiting(1, 1, 0.5, 0.5, 1, 0.5), "Gneiting  θ = (1, 1, 0.5, 0.5, 1, 0.5)")
+```
+
+```{r}
+#| label: gn-b
+#| fig-cap: "Gneiting, θ = (1, 0.5, 0.8, 0.8, 1, 0.8)"
+vistas(gneiting(1, 0.5, 0.8, 0.8, 1, 0.8), "Gneiting  θ = (1, 0.5, 0.8, 0.8, 1, 0.8)")
+```
+
+# 3. Gneiting-Matérn (ejemplo 1.4)
+
+```{r}
+#| label: gm-05
+#| fig-cap: "Gneiting-Matérn con v = 0.5"
+vistas(gneiting_matern(1, 1, 0.5, 0.5, 1, v = 0.5), "Gneiting-Matérn  v = 0.5")
+```
+
+```{r}
+#| label: gm-15
+#| fig-cap: "Gneiting-Matérn con v = 1.5"
+vistas(gneiting_matern(1, 1, 0.5, 0.5, 1, v = 1.5), "Gneiting-Matérn  v = 1.5")
+```
+
+# 4. Iaco-Cesare y Dagum
+
+```{r}
+#| label: iaco
+#| fig-cap: "Iaco-Cesare (1, 1, 1, 2)"
+vistas(iaco, "Iaco-Cesare  (σ², α, β, γ) = (1, 1, 1, 2)")
+```
+
+```{r}
+#| label: dagum-sep
+#| fig-cap: "Dagum: producto (separable)"
+vistas(dagum_sep, "Dagum: producto (SEPARABLE)")
+```
+
+```{r}
+#| label: dagum-nosep
+#| fig-cap: "Dagum: suma convexa (no separable)"
+vistas(dagum_nosep, "Dagum: suma convexa (NO separable)")
+```
+
+# 5. Modelos separables
+
+En un modelo separable de tipo producto, todas las curvas de los cortes en $h$ tienen la misma forma y solo cambia su altura.
+
+```{r}
+#| label: sep-exp-exp
+#| fig-cap: "Producto exp × exp"
+vistas(function(h, u) expo(h) * expo(u), "Separable: producto exp × exp",
+       hmax = 3, umax = 3)
+```
+
+```{r}
+#| label: sep-gauss-exp
+#| fig-cap: "Producto gaussiano × exp"
+vistas(function(h, u) gauss(h) * expo(u), "Separable: producto gaussiano × exp",
+       hmax = 3, umax = 3)
+```
+
+```{r}
+#| label: sep-matern-exp
+#| fig-cap: "Producto Matérn(1.5) × exp"
+vistas(function(h, u) matern(h, 1, 1, 1.5) * expo(u),
+       "Separable: producto Matérn(1.5) × exp", hmax = 3, umax = 3)
+```
+
+```{r}
+#| label: sep-suma
+#| fig-cap: "Suma exp + exp"
+vistas(function(h, u) 0.5 * expo(h) + 0.5 * expo(u), "Separable: suma exp + exp",
+       hmax = 3, umax = 3)
+```
+
+```{r}
+#| label: sep-suma-producto
+#| fig-cap: "Suma-producto (exp, exp)"
+vistas(function(h, u) (expo(h) * expo(u) + expo(h) + expo(u)) / 3,
+       "Separable: suma-producto (exp, exp)", hmax = 3, umax = 3)
+```

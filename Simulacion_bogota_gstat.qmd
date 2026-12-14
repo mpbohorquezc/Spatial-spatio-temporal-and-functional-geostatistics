@@ -1,0 +1,444 @@
+---
+execute:
+  warning: false
+  message: false
+fig-width: 7
+fig-height: 4.5
+fig-dpi: 150
+fig-align: center
+---
+
+# Simulación de datos geoestadísticos en el paquete gstat {#sec-simulacion-gstat}
+
+*Simulación condicional y no condicional.*
+
+Este capítulo muestra cómo simular procesos espaciales con `gstat` sobre Bogotá, usando el contorno de la ciudad y las 10 estaciones de la red de calidad del aire del DAMA (2014):
+
+- **Simulación no condicional:** mallas regulares e irregulares, con y sin tendencia, y varios modelos de covarianza.
+- **Simulación condicional:** realizaciones que reproducen el PM10 observado en las estaciones (`krige` con `nsim`). "Honrar la muestra"
+
+Todas las coordenadas se trabajan en **km**, con origen en la esquina suroeste del contorno, para evitar problemas numéricos con coordenadas planas de 5 o 6 cifras dado que las coordenadas de Bogotá centradas en el Instituto geográfico Agustin Codazzi tiene origen (1000000,1000000)
+
+```{r}
+#| label: setup
+#| code-summary: "Paquetes y tema gráfico"
+
+library(sf)
+library(gstat)
+library(ggplot2)
+library(readxl)
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(plot.title = element_text(face = "bold"),
+          panel.grid.minor = element_blank(),
+          strip.text = element_text(face = "bold"))
+)
+
+set.seed(2026)
+
+ruta_shp  <- "datos/Bogota.shp"
+ruta_est  <- "datos/Coordenadas_planas_Estaciones_Dama_2014.txt"
+ruta_pm10 <- "datos/PM10_2014.xlsx"
+```
+
+## Datos
+
+### Contorno y sistema de coordenadas
+
+```{r}
+#| label: contorno
+
+bog <- st_read(ruta_shp, quiet = TRUE)
+
+# Respaldo: si el .prj no se lee, se define el sistema a mano
+if (is.na(st_crs(bog))) {
+  st_crs(bog) <- st_crs(paste("+proj=tmerc +lat_0=4.68333 +lon_0=-74.15 +k=1",
+                              "+x_0=92334.879 +y_0=109320.965 +ellps=intl",
+                              "+units=m +no_defs"))
+}
+
+bog <- st_make_valid(st_union(st_geometry(bog)))
+st_bbox(bog)
+```
+
+### Estaciones
+
+```{r}
+#| label: estaciones
+
+coords <- read.table(ruta_est, dec = ",", sep = "\t", header = TRUE, row.names = 1)
+
+# Orden de columnas de la hoja "PM10" del Excel (mismo orden que el archivo de coordenadas)
+est <- data.frame(
+  estacion = rownames(coords),
+  columna  = c("Bosque", "IDRD", "Carvajal_Sony", "Guaymaral", "Suba_Corpas",
+               "Fontibon", "PteAranda", "MAVDT", "Kennedy", "Tunal"),
+  X = coords$X,
+  Y = coords$Y
+)
+
+est_sf <- st_as_sf(est, coords = c("X", "Y"), crs = st_crs(bog), remove = FALSE)
+
+# Comprobación: todas las estaciones deben caer dentro del contorno
+lengths(st_intersects(est_sf, bog)) > 0
+```
+
+### PM10 promedio por estación
+
+```{r}
+#| label: pm10
+
+pm10 <- read_excel(ruta_pm10, sheet = "PM10", skip = 1, col_types = "text")
+pm10 <- pm10[!is.na(pm10$Tiempo), ]                       # solo filas horarias
+pm10[est$columna] <- lapply(pm10[est$columna], as.numeric)
+
+nrow(pm10)                                                 # debe ser 8761 horas
+
+est$PM10 <- as.numeric(colMeans(pm10[est$columna], na.rm = TRUE))
+est$datos_validos <- colSums(!is.na(pm10[est$columna]))
+
+knitr::kable(est[, c("estacion", "columna", "PM10", "datos_validos")], digits = 1,
+             col.names = c("Estación", "Columna del Excel",
+                           "PM10 promedio (µg/m³)", "Horas con dato"))
+```
+
+Para el ejercicio se condiciona a los promedios de los datos observados en cada una de las estaciones durante 2014. Podría condicionarse a una estadística tal como (máximo, percentil 95, promedio diario, etc.) o al valor específico observado en las estaciones en un momento específico del tiempo.
+
+### Coordenadas en km y mapa de estaciones
+
+```{r}
+#| label: km
+
+bb     <- st_bbox(bog)
+origen <- c(unname(bb["xmin"]), unname(bb["ymin"]))
+ancho  <- (unname(bb["xmax"]) - origen[1]) / 1000          # km
+alto   <- (unname(bb["ymax"]) - origen[2]) / 1000          # km
+
+# data.frame (km) -> sf (metros)
+a_sf <- function(df) {
+  st_as_sf(data.frame(E = origen[1] + df$x * 1000, N = origen[2] + df$y * 1000),
+           coords = c("E", "N"), crs = st_crs(bog))
+}
+# ¿puntos dentro de Bogotá?
+dentro <- function(df) st_intersects(a_sf(df), bog, sparse = FALSE)[, 1]
+
+# Contorno en km (para dibujar)
+bog_km <- (bog - origen) / 1000
+st_crs(bog_km) <- NA
+capa_bog <- geom_sf(data = st_sf(geometry = bog_km), fill = NA,
+                    colour = "grey30", linewidth = 0.4)
+
+# Estaciones en km con su PM10
+datos <- data.frame(x = (est$X - origen[1]) / 1000,
+                    y = (est$Y - origen[2]) / 1000,
+                    z = est$PM10,
+                    estacion = est$estacion)
+```
+
+```{r}
+#| label: fig-estaciones
+#| fig-cap: "Estaciones de la red de calidad del aire y PM10 promedio (µg/m³)."
+#| fig-height: 6
+
+ggplot() +
+  capa_bog +
+  geom_point(data = datos, aes(x, y, colour = z), size = 4) +
+  geom_text(data = datos, aes(x, y, label = estacion), nudge_y = 1.2, size = 3) +
+  scale_colour_viridis_c(name = "PM10") +
+  coord_sf(datum = NA) +
+  labs(x = "Este (km)", y = "Norte (km)")
+```
+
+## Mallas de simulación
+
+Se generan cuatro mallas dentro de Bogotá: una regular de 1 km y tres irregulares (uniforme, agrupada y regular perturbada).
+
+```{r}
+#| label: mallas
+
+# Regular de 1 km
+m_reg <- expand.grid(x = seq(0.5, ceiling(ancho), by = 1),
+                     y = seq(0.5, ceiling(alto),  by = 1))
+m_reg <- m_reg[dentro(m_reg), ]
+
+# Irregular uniforme
+n_irr <- 600
+cand  <- data.frame(x = runif(10 * n_irr, 0, ancho), y = runif(10 * n_irr, 0, alto))
+cand  <- cand[dentro(cand), ]
+m_unif <- head(cand, n_irr)
+
+# Irregular agrupada (clusters gaussianos)
+centros <- head(cand[sample(nrow(cand)), ], 10)
+m_clus <- do.call(rbind, lapply(seq_len(nrow(centros)), function(i)
+  data.frame(x = rnorm(60, centros$x[i], 1.5),
+             y = rnorm(60, centros$y[i], 1.5))))
+m_clus <- m_clus[dentro(m_clus), ]
+
+# Regular perturbada
+m_jit <- m_reg
+m_jit$x <- m_jit$x + runif(nrow(m_jit), -0.45, 0.45)
+m_jit$y <- m_jit$y + runif(nrow(m_jit), -0.45, 0.45)
+m_jit <- m_jit[dentro(m_jit), ]
+
+mallas <- list(Regular = m_reg, Uniforme = m_unif,
+               Agrupada = m_clus, Perturbada = m_jit)
+sapply(mallas, nrow)
+```
+
+```{r}
+#| label: fig-mallas
+#| fig-cap: "Mallas de simulación dentro del contorno de Bogotá."
+#| fig-width: 8
+#| fig-height: 6
+
+mallas_df <- do.call(rbind, lapply(names(mallas), function(nm)
+  data.frame(mallas[[nm]][, c("x", "y")], malla = nm)))
+
+ggplot() +
+  capa_bog +
+  geom_point(data = mallas_df, aes(x, y), size = 0.4, alpha = 0.6) +
+  coord_sf(datum = NA) +
+  facet_wrap(~ malla, nrow = 1) +
+  labs(x = NULL, y = NULL)
+```
+
+## Modelos de covarianza
+
+Los rangos están en km (el dominio mide unos 26 km de ancho y 42 km de alto). Los parámetros son ilustrativos y están en la escala del PM10: desviación estándar cercana a 10 µg/m³ y media 50.
+
+```{r}
+#| label: modelos
+
+modelos <- list(
+  Exponencial = vgm(100, "Exp", 5,  nugget = 10),
+  Esferico    = vgm(100, "Sph", 15, nugget = 10),
+  Gaussiano   = vgm(100, "Gau", 6,  nugget = 10),
+  Matern_1.5  = vgm(100, "Mat", 5,  nugget = 10, kappa = 1.5),
+  Anidado     = vgm(60, "Exp", 2, nugget = 5,
+                    add.to = vgm(60, "Sph", 20))
+)
+```
+
+## Simulación no-condicional
+
+La función `simular()` crea un objeto `gstat` ficticio (`dummy = TRUE`) con la media o tendencia y el modelo de covarianza, y simula con `predict(..., nsim)`. Se usa simulación gaussiana secuencial con `nmax` vecinos, que es una aproximación; con `nmax = Inf` es exacta pero muy lenta cuando hay muchos puntos.
+
+```{r}
+#| label: funcion-simular
+
+simular <- function(malla, vario, tendencia = c("ninguna", "lineal", "cuadratica"),
+                    nsim = 1, nmax = 40) {
+  tendencia <- match.arg(tendencia)
+  spec <- switch(tendencia,
+    ninguna    = list(f = z ~ 1,     b = 50),
+    lineal     = list(f = z ~ x + y, b = c(60, -0.8, -0.3)),        # por km
+    cuadratica = list(f = z ~ x + y + I(x^2) + I(y^2) + I(x * y),
+                      b = c(45, 0.5, 0.3, -0.02, -0.01, 0.005))
+  )
+  g <- gstat(formula = spec$f, locations = ~ x + y, dummy = TRUE,
+             beta = spec$b, model = vario, nmax = nmax)
+  predict(g, newdata = malla, nsim = nsim, debug.level = 0)
+}
+```
+
+### Todos los modelos en la malla regular
+
+```{r}
+#| label: fig-incond-modelos
+#| fig-cap: "Una realización de cada modelo de covarianza, sin tendencia y con tendencia lineal, en la malla regular."
+#| fig-width: 11
+#| fig-height: 7
+
+res <- list()
+for (mod in names(modelos)) for (tend in c("ninguna", "lineal")) {
+  s <- simular(m_reg, modelos[[mod]], tend)
+  res[[paste(mod, tend)]] <- data.frame(x = s$x, y = s$y, z = s$sim1,
+                                        modelo = mod, tendencia = tend)
+}
+res <- do.call(rbind, res)
+res$modelo <- factor(res$modelo, levels = names(modelos))
+
+ggplot(res, aes(x, y, fill = z)) +
+  geom_tile(width = 1, height = 1) +
+  scale_fill_viridis_c(name = "z") +
+  coord_equal() +
+  facet_grid(tendencia ~ modelo) +
+  theme(axis.text = element_blank(), axis.title = element_blank())
+```
+
+### Un modelo en las cuatro mallas
+
+```{r}
+#| label: fig-incond-mallas
+#| fig-cap: "Modelo de Matérn con tendencia lineal en las cuatro mallas."
+#| fig-width: 8
+#| fig-height: 8
+
+res2 <- do.call(rbind, lapply(names(mallas), function(nm) {
+  s <- simular(mallas[[nm]], modelos$Matern_1.5, "lineal")
+  data.frame(x = s$x, y = s$y, z = s$sim1, malla = nm)
+}))
+
+ggplot(res2, aes(x, y, colour = z)) +
+  geom_point(size = 0.9) +
+  scale_colour_viridis_c(name = "z") +
+  coord_equal() +
+  facet_wrap(~ malla) +
+  theme(axis.text = element_blank(), axis.title = element_blank())
+```
+
+### Verificación: recuperar el variograma
+
+En presencia de tendencia, el variograma debe estimarse sobre los **residuos** (`z ~ x + y`); si se usa `z ~ 1` queda inflado por la tendencia.
+
+```{r}
+#| label: fig-verificacion
+#| fig-cap: "Variograma empírico de una realización con tendencia lineal y modelo exponencial ajustado."
+
+s  <- simular(m_unif, modelos$Exponencial, "lineal")
+d  <- data.frame(x = s$x, y = s$y, z = s$sim1)
+v  <- variogram(z ~ x + y, ~ x + y, d, cutoff = 15)
+aj <- fit.variogram(v, vgm(80, "Exp", 4, 10))
+aj
+plot(v, aj)
+```
+
+## Simulación condicional
+
+Ahora las realizaciones deben coincidir con el PM10 promedio observado en las 10 estaciones. Se necesitan tres pasos: estimar el variograma, elegir el modelo y simular con `krige(..., nsim)`.
+
+### Variograma de las estaciones
+
+```{r}
+#| label: fig-variograma-est
+#| fig-cap: "Variograma empírico de las estaciones (los números son los pares de puntos por distancia)."
+
+usar_tendencia <- FALSE                     # TRUE: kriging universal (z ~ x + y)
+f_cond <- if (usar_tendencia) z ~ x + y else z ~ 1
+
+dmax <- max(dist(datos[, c("x", "y")]))
+v    <- variogram(f_cond, ~ x + y, datos, cutoff = dmax / 2, width = dmax / 10)
+v[, c("np", "dist", "gamma")]
+plot(v, plot.numbers = TRUE)
+```
+
+### Selección del modelo
+
+Se ajustan cuatro modelos y se compara su calidad de predicción usando validación cruzada, dejando una estación fuera cada vez (*leave-one-out*).
+
+```{r}
+#| label: seleccion-modelo
+
+candidatos <- c("Exp", "Sph", "Gau", "Mat")
+
+ajustar <- function(m) {
+  ini <- vgm(psill = var(datos$z) * 0.7, model = m, range = dmax / 3,
+             nugget = var(datos$z) * 0.3, kappa = 1.5)
+  ajuste <- tryCatch(suppressWarnings(fit.variogram(v, ini)), error = function(e) NULL)
+  if (is.null(ajuste) || isTRUE(attr(ajuste, "singular"))) NULL else ajuste
+}
+ajustes <- Filter(Negate(is.null), setNames(lapply(candidatos, ajustar), candidatos))
+
+comp <- do.call(rbind, lapply(names(ajustes), function(m) {
+  cv <- tryCatch(
+    krige.cv(f_cond, locations = ~ x + y, data = datos,
+             model = ajustes[[m]], nfold = nrow(datos)),
+    error = function(e) NULL)
+  data.frame(modelo = m,
+             SSErr   = attr(ajustes[[m]], "SSErr"),
+             RMSE_cv = if (is.null(cv)) NA else sqrt(mean(cv$residual^2)))
+}))
+comp[order(comp$RMSE_cv), ]
+
+mejor        <- comp$modelo[which.min(comp$RMSE_cv)]
+mod_ajustado <- ajustes[[mejor]]
+mejor
+mod_ajustado
+```
+
+```{r}
+#| label: fig-variograma-ajustado
+#| fig-cap: "Variograma empírico y modelo seleccionado."
+
+plot(v, mod_ajustado, plot.numbers = TRUE)
+```
+
+### Simulación condicional
+
+```{r}
+#| label: simulacion-condicional
+
+nsim   <- 100
+umbral <- 50           # µg/m³; valor de referencia: ajústalo a la norma que uses
+
+sc <- krige(f_cond, locations = ~ x + y, data = datos, newdata = m_reg,
+            model = mod_ajustado, nsim = nsim, nmax = 10, debug.level = 0)
+
+cols <- grep("^sim", names(sc))
+sc$media    <- rowMeans(sc[, cols])
+sc$sd       <- apply(sc[, cols], 1, sd)
+sc$p05      <- apply(sc[, cols], 1, quantile, 0.05)
+sc$p95      <- apply(sc[, cols], 1, quantile, 0.95)
+sc$prob_exc <- rowMeans(sc[, cols] > umbral)       # P(PM10 > umbral)
+```
+
+**Chequeo.** En las estaciones las simulaciones deben reproducir los datos observados (diferencia cercana a 0):
+
+```{r}
+#| label: chequeo-estaciones
+
+chk <- krige(f_cond, locations = ~ x + y, data = datos,
+             newdata = datos[, c("x", "y")], model = mod_ajustado,
+             nsim = 5, debug.level = 0)
+max(abs(as.matrix(chk[, grep("^sim", names(chk))]) - datos$z))
+```
+
+### Mapas
+
+```{r}
+#| label: funcion-mapa
+
+mapa <- function(var, titulo, nombre) {
+  ggplot() +
+    geom_tile(data = sc, aes(x, y, fill = .data[[var]]), width = 1, height = 1) +
+    capa_bog +
+    geom_point(data = datos, aes(x, y), shape = 4, size = 2.5, stroke = 1) +
+    scale_fill_viridis_c(name = nombre) +
+    coord_sf(datum = NA) +
+    labs(title = titulo, x = NULL, y = NULL)
+}
+```
+
+```{r}
+#| label: fig-cond-sim1
+#| fig-cap: "Una realización condicional de PM10 (× = estaciones)."
+#| fig-height: 6
+
+mapa("sim1", "Una realización condicional", "PM10")
+```
+
+```{r}
+#| label: fig-cond-media
+#| fig-cap: "Media de las 100 simulaciones condicionales."
+#| fig-height: 6
+
+mapa("media", "Media de las simulaciones", "PM10")
+```
+
+```{r}
+#| label: fig-cond-sd
+#| fig-cap: "Desviación estándar de las simulaciones: es cercana a 0 en las estaciones y aumenta al alejarse de ellas."
+#| fig-height: 6
+
+mapa("sd", "Incertidumbre (desviación estándar)", "sd")
+```
+
+```{r}
+#| label: fig-cond-prob
+#| fig-cap: "Probabilidad de que el PM10 promedio supere el valor de referencia."
+#| fig-height: 6
+
+mapa("prob_exc", paste0("P(PM10 > ", umbral, " µg/m³)"), "Probabilidad")
+```
+

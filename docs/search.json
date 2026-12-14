@@ -1,0 +1,762 @@
+[
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Geoestadística",
+    "section": "",
+    "text": "0.1 Contenido\nEstas notas reúnen el material del curso de Geoestadística para datos espaciales, espacio temporales y funcionales. Cada capítulo combina la teoría con ejemplos completos en R que se pueden reproducir.",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>Geoestadística para datos espaciales, espacio temporales y funcionales</span>"
+    ]
+  },
+  {
+    "objectID": "index.html#contenido",
+    "href": "index.html#contenido",
+    "title": "Geoestadística",
+    "section": "",
+    "text": "Geoestadística con geoR: Descripción paso a paso del método geoestadístico en el paquete de R cran, geoR.\nMapas y superficies: Diferentes formas de visualización de los datos espaciales\nModelos válidos de semivariogramas espaciales: Lista no exhaustiva de modelos de semivariogramas válidos.\nModelo Wendland: Modelo Wendland\nSimulación del material particulado en Bogotá: Ilustración de la simulación de un proceso Gaussiano espacial.\nSimulación de un campo aleatorio Gaussiano espacial bivariado: Ilustración de la simulación de un proceso Gaussiano espacial bivariado.",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>Geoestadística para datos espaciales, espacio temporales y funcionales</span>"
+    ]
+  },
+  {
+    "objectID": "index.html#requisitos",
+    "href": "index.html#requisitos",
+    "title": "Geoestadística",
+    "section": "0.2 Requisitos",
+    "text": "0.2 Requisitos\nPara reproducir los ejemplos necesitas R y, de preferencia, RStudio. Al inicio de cada capítulo se indican los paquetes que se usan.",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>Geoestadística para datos espaciales, espacio temporales y funcionales</span>"
+    ]
+  },
+  {
+    "objectID": "GeoEstad conGeoR.html",
+    "href": "GeoEstad conGeoR.html",
+    "title": "2  Generación de mapas utilizando el método geoestadístico y el paquete geoR",
+    "section": "",
+    "text": "2.1 Análisis geoestadístico de datos usando el paquete de R, geoR. Este permite una visualización de los datos en \\(R^3\\), para este se necesita el paquete scatterplot3d\nCódigo\nlibrary(geoR)\nlibrary(scatterplot3d)\nCódigo\naquifer  &lt;- read.table(\"datos/aquifer.txt\", header = TRUE, dec = \",\")\naquiferg &lt;- as.geodata(aquifer, coords.col = 1:2, data.col = 3,\n                       covar.col = 1:2)   # Este y Norte quedan como covariables\nplot(aquiferg)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~Este+Norte,scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~Este*Norte,scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~I(Este^2)+I(Norte^2),scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~I(Este^2),scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~I(Este^2)+Norte,scatter3d = T)\nCódigo\nmodelo1=lm(Profundidad~ Este + Norte,data=aquifer)\nsummary(modelo1)\n\n\n\nCall:\nlm(formula = Profundidad ~ Este + Norte, data = aquifer)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-366.96 -161.53  -30.71  148.15  651.20 \n\nCoefficients:\n             Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept) 2591.4302    38.9599   66.52   &lt;2e-16 ***\nEste          -6.7514     0.3438  -19.64   &lt;2e-16 ***\nNorte         -5.9872     0.4066  -14.73   &lt;2e-16 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 203.3 on 82 degrees of freedom\nMultiple R-squared:  0.8921,    Adjusted R-squared:  0.8894 \nF-statistic: 338.9 on 2 and 82 DF,  p-value: &lt; 2.2e-16\n\n\nCódigo\nmodelo2=lm(Profundidad~ Este*Norte,data=aquifer)\nsummary(modelo2)\n\n\n\nCall:\nlm(formula = Profundidad ~ Este * Norte, data = aquifer)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-406.30 -138.88  -13.04  129.36  722.48 \n\nCoefficients:\n              Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)  2.627e+03  3.833e+01  68.546  &lt; 2e-16 ***\nEste        -8.287e+00  5.658e-01 -14.646  &lt; 2e-16 ***\nNorte       -6.649e+00  4.327e-01 -15.366  &lt; 2e-16 ***\nEste:Norte   2.452e-02  7.401e-03   3.314  0.00138 ** \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 191.9 on 81 degrees of freedom\nMultiple R-squared:  0.905, Adjusted R-squared:  0.9014 \nF-statistic: 257.1 on 3 and 81 DF,  p-value: &lt; 2.2e-16\n\n\nCódigo\nmodelo3=lm(Profundidad~ I(Este^2)+I(Norte^2)+Este*Norte,data=aquifer)\nsummary(modelo3)\n\n\n\nCall:\nlm(formula = Profundidad ~ I(Este^2) + I(Norte^2) + Este * Norte, \n    data = aquifer)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-407.43 -138.76   -5.74  128.84  648.16 \n\nCoefficients:\n              Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)  2.481e+03  6.813e+01  36.424  &lt; 2e-16 ***\nI(Este^2)    1.417e-03  4.987e-03   0.284 0.777096    \nI(Norte^2)  -2.464e-02  9.298e-03  -2.650 0.009708 ** \nEste        -8.374e+00  5.525e-01 -15.157  &lt; 2e-16 ***\nNorte       -2.043e+00  1.764e+00  -1.159 0.250146    \nEste:Norte   2.680e-02  7.413e-03   3.616 0.000526 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 185.9 on 79 degrees of freedom\nMultiple R-squared:  0.9131,    Adjusted R-squared:  0.9076 \nF-statistic:   166 on 5 and 79 DF,  p-value: &lt; 2.2e-16\n\n\nCódigo\ntendencia &lt;- ~ Este + Norte\nCódigo\n# Semivariograma empírico con esa tendencia\nv1 &lt;- variog(aquiferg, trend = tendencia)\n\n\nvariog: computing omnidirectional variogram\n\n\nCódigo\n#x11()\nplot(v1)\n\n\n\n\n\n\n\n\n\nCódigo\nini &lt;- c(sigmasq = max(v1$v), phi = max(v1$u)/2)\n#ini=eyefit(v1)",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Generación de mapas utilizando el método geoestadístico y el paquete geoR</span>"
+    ]
+  },
+  {
+    "objectID": "GeoEstGeoR.html",
+    "href": "GeoEstGeoR.html",
+    "title": "3  Geoestadística univariada espacial usando geoR",
+    "section": "",
+    "text": "4 Generación de mapas utilizando el método geoestadístico y el paquete geoR",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Geoestadística univariada espacial usando geoR</span>"
+    ]
+  },
+  {
+    "objectID": "GeoEstGeoR.html#análisis-geoestadístico-de-datos-usando-el-paquete-de-r-geor.-este-permite-una-visualización-de-los-datos-en-r3-para-este-se-necesita-el-paquete-scatterplot3d",
+    "href": "GeoEstGeoR.html#análisis-geoestadístico-de-datos-usando-el-paquete-de-r-geor.-este-permite-una-visualización-de-los-datos-en-r3-para-este-se-necesita-el-paquete-scatterplot3d",
+    "title": "3  Geoestadística univariada espacial usando geoR",
+    "section": "4.1 Análisis geoestadístico de datos usando el paquete de R, geoR. Este permite una visualización de los datos en \\(R^3\\), para este se necesita el paquete scatterplot3d",
+    "text": "4.1 Análisis geoestadístico de datos usando el paquete de R, geoR. Este permite una visualización de los datos en \\(R^3\\), para este se necesita el paquete scatterplot3d\n\n\nCódigo\nlibrary(geoR)\n\n\n--------------------------------------------------------------\n Analysis of Geostatistical Data\n For an Introduction to geoR go to http://www.leg.ufpr.br/geoR\n geoR version 1.9-6 (built on 2025-08-29) is now loaded\n--------------------------------------------------------------\n\n\nCódigo\nlibrary(scatterplot3d)\n\n\n\n\nCódigo\naquifer  &lt;- read.table(\"datos/aquifer.txt\", header = TRUE, dec = \",\")\naquiferg &lt;- as.geodata(aquifer, coords.col = 1:2, data.col = 3,\n                       covar.col = 1:2)   # Este y Norte quedan como covariables\nplot(aquiferg)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~Este+Norte,scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~Este*Norte,scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~I(Este^2)+I(Norte^2),scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~I(Este^2),scatter3d = T)\n\n\n\n\n\n\n\n\n\nCódigo\nplot(aquiferg,trend=~I(Este^2)+Norte,scatter3d = T)\n\n\n\n\n\n\n\n\n\n\n\nCódigo\nmodelo1=lm(Profundidad~ Este + Norte,data=aquifer)\nsummary(modelo1)\n\n\n\nCall:\nlm(formula = Profundidad ~ Este + Norte, data = aquifer)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-366.96 -161.53  -30.71  148.15  651.20 \n\nCoefficients:\n             Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept) 2591.4302    38.9599   66.52   &lt;2e-16 ***\nEste          -6.7514     0.3438  -19.64   &lt;2e-16 ***\nNorte         -5.9872     0.4066  -14.73   &lt;2e-16 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 203.3 on 82 degrees of freedom\nMultiple R-squared:  0.8921,    Adjusted R-squared:  0.8894 \nF-statistic: 338.9 on 2 and 82 DF,  p-value: &lt; 2.2e-16\n\n\nCódigo\nmodelo2=lm(Profundidad~ Este*Norte,data=aquifer)\nsummary(modelo2)\n\n\n\nCall:\nlm(formula = Profundidad ~ Este * Norte, data = aquifer)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-406.30 -138.88  -13.04  129.36  722.48 \n\nCoefficients:\n              Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)  2.627e+03  3.833e+01  68.546  &lt; 2e-16 ***\nEste        -8.287e+00  5.658e-01 -14.646  &lt; 2e-16 ***\nNorte       -6.649e+00  4.327e-01 -15.366  &lt; 2e-16 ***\nEste:Norte   2.452e-02  7.401e-03   3.314  0.00138 ** \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 191.9 on 81 degrees of freedom\nMultiple R-squared:  0.905, Adjusted R-squared:  0.9014 \nF-statistic: 257.1 on 3 and 81 DF,  p-value: &lt; 2.2e-16\n\n\nCódigo\nmodelo3=lm(Profundidad~ I(Este^2)+I(Norte^2)+Este*Norte,data=aquifer)\nsummary(modelo3)\n\n\n\nCall:\nlm(formula = Profundidad ~ I(Este^2) + I(Norte^2) + Este * Norte, \n    data = aquifer)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-407.43 -138.76   -5.74  128.84  648.16 \n\nCoefficients:\n              Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)  2.481e+03  6.813e+01  36.424  &lt; 2e-16 ***\nI(Este^2)    1.417e-03  4.987e-03   0.284 0.777096    \nI(Norte^2)  -2.464e-02  9.298e-03  -2.650 0.009708 ** \nEste        -8.374e+00  5.525e-01 -15.157  &lt; 2e-16 ***\nNorte       -2.043e+00  1.764e+00  -1.159 0.250146    \nEste:Norte   2.680e-02  7.413e-03   3.616 0.000526 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 185.9 on 79 degrees of freedom\nMultiple R-squared:  0.9131,    Adjusted R-squared:  0.9076 \nF-statistic:   166 on 5 and 79 DF,  p-value: &lt; 2.2e-16\n\n\nCódigo\ntendencia &lt;- ~ Este + Norte\n\n\n\n\nCódigo\n# Semivariograma empírico con esa tendencia\nv1 &lt;- variog(aquiferg, trend = tendencia)\n\n\nvariog: computing omnidirectional variogram\n\n\nCódigo\n#x11()\nplot(v1)\n\n\n\n\n\n\n\n\n\nCódigo\nini &lt;- c(sigmasq = max(v1$v), phi = max(v1$u)/2)\n#ini=eyefit(v1)",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Geoestadística univariada espacial usando geoR</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html",
+    "href": "modelos_semivariograma.html",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "",
+    "text": "4.1 Modelo Triangular o de Carpa (Tent). Modelo lineal acotado. Válido en \\(\\mathbb{R}^1\\)\n\\[\\gamma_{triangular}(h)=\\left\\{\\begin{array}{lll}\n\\sigma^2\\left(\\frac{h}{a}\\right) & \\text { si } & h &lt; a,\\\\\n\\sigma^2 & \\text { si } & h \\geq a\n\\end{array}\\right.\\]\nCódigo\ntriangleModelSemi &lt;- function(h,a,sigma2) {ifelse(h &lt;= a,sigma2*h/a,sigma2)}\ncurve(triangleModelSemi(x,10,5),0,15,main=\"\",ylab=\"\",xlab=\"h\",col = \"darkblue\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Triangular\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-circular.-válido-en-mathbbrd-d12",
+    "href": "modelos_semivariograma.html#modelo-circular.-válido-en-mathbbrd-d12",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.2 Modelo Circular. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2\\)",
+    "text": "4.2 Modelo Circular. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2\\)\n\\[\\gamma_{circular}(h)= \\begin{cases}\n\\sigma^2\\left(1-\\frac{2}{\\pi}\\left(\\arccos\\left(\\frac{h}{a}\\right)-\\frac{h}{a} \\sqrt{1-\\frac{h^2}{a^2}}\\right)\\right) & \\text { si } \\quad h \\leq a  \\\\  0 & \\text { si } \\quad h \\geq a\\end{cases}\\]\n\n\nCódigo\ncircularModelSemi &lt;- function(h,a,sigma2){ifelse(h&lt;=a,sigma2-sigma2*(-(2/pi)*((h/a)*(1-(h^2/a^2))^0.5-acos(h/a))),sigma2)}\ncurve(circularModelSemi(x,10,5),0,15,col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Circular\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-esférico.-válido-en-mathbbrd-d123",
+    "href": "modelos_semivariograma.html#modelo-esférico.-válido-en-mathbbrd-d123",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.3 Modelo Esférico. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2,3\\)",
+    "text": "4.3 Modelo Esférico. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2,3\\)\n\\[\\gamma_{esférico}(h)= \\begin{cases}1-\\frac{3}{2} \\frac{h}{a}+\\frac{1}{2} \\frac{h^3}{a^3} & \\text { si } \\quad h \\leq a \\ \\\\ 0 & \\text { si } \\quad h \\geq a\\end{cases}\\]\n\n\nCódigo\nsphericalModelSemi &lt;- function(h,a,sigma2){ifelse(h &lt;= a,sigma2-sigma2*(1 - ((3/2)*(h/a)) + ((1/2)*((h**3)/(a**3)))),sigma2)}\ncurve(sphericalModelSemi(x,10,5),0,15,col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Spherical\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-cúbico.-válido-en-mathbbrd-d123",
+    "href": "modelos_semivariograma.html#modelo-cúbico.-válido-en-mathbbrd-d123",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.4 Modelo Cúbico. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2,3\\)",
+    "text": "4.4 Modelo Cúbico. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2,3\\)\n\\[\\gamma_{cúbico}(h)= \\begin{cases}\\sigma^2\\left(\\frac{7h^2}{a^2}-\\frac{35}{4} \\frac{h^3}{a^3}+\\frac{7}{2} \\frac{h^5}{a^5}-\\frac{3}{4} \\frac{h^7}{a^7}\\right) & \\text { si } \\quad h \\leq a \\\\ \\ 0 & \\text { si } \\quad h \\geq a\\end{cases}\\]\n\n\nCódigo\ncubicModelSemi&lt;- function(h,a,sigma2) {\n      ifelse(h &lt;= a,sigma2*(7*((h**2)/(a**2)) - (35/4)*((h**3)/(a**3)) + (7/2)*((h**5)/(a**5)) - (3/4)*((h**7)/(a**7))),sigma2)\n    }\ncurve(cubicModelSemi(x,10,5),0,15,col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Cubic\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-pentaesférico.-transformada-de-radon-de-orden-del-modelo-esférico.-válido-en-mathbbrd-d123-r7",
+    "href": "modelos_semivariograma.html#modelo-pentaesférico.-transformada-de-radon-de-orden-del-modelo-esférico.-válido-en-mathbbrd-d123-r7",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.5 Modelo Pentaesférico. Transformada de Radon de orden del modelo esférico. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2,3\\) R7",
+    "text": "4.5 Modelo Pentaesférico. Transformada de Radon de orden del modelo esférico. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2,3\\) R7\n\\[\\gamma_{pentaesférico}(h)=\\left\\{\\begin{array}{l}\n\\sigma^2\\left(\\frac{22}{3} \\frac{h^2}{a^2}-33 \\frac{h^4}{a^4}+\\frac{77}{2} \\frac{h^5}{a^5}-\\frac{33}{2} \\frac{h^7}{a^7}+\\frac{11}{2} \\frac{h^9}{a^9}-\\frac{5}{6} \\frac{h^{11}}{a^{11}}\\right) & \\text { si } \\quad h \\leq a \\\\ \\\n0 & \\text { si } \\quad h \\geq a\n\\end{array}\\right.\\]\n\n\nCódigo\npentaModelSemi &lt;- function(h,a,sigma2) {\n          ifelse(h &lt;= a, sigma2*((22/3)*((h**2)/(a**2)) - (33)*((h**4)/(a**4)) + (77/2)*((h**5)/(a**5))-(33/2)*((h**7)/(a**7)) + (11/2)*((h**9)/(a**9)) - (5/6)*((h**11)/(a**11))),sigma2)\n        }\ncurve(pentaModelSemi(x,10,5),0,15,col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Pentaspherical\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-exponencial.-válido-en-mathbbrd-para-todo-d.",
+    "href": "modelos_semivariograma.html#modelo-exponencial.-válido-en-mathbbrd-para-todo-d.",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.6 Modelo Exponencial. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\).",
+    "text": "4.6 Modelo Exponencial. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\).\n\\[\\gamma_{exponencial}(h)=\\sigma^2-\\sigma^2\\exp \\left(-\\frac{h}{a}\\right)\\]\n\n\nCódigo\nexpModelSemi &lt;- function(h,a,sigma2){sigma2*(1-exp(-(h/a)))} \ncurve(expModelSemi(x,10,5),0,50,col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Exponential\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#transformada-de-radon-de-orden-2-de-la-covarianza-exponencial.-válido-en-mathbbrd-para-todo-d.",
+    "href": "modelos_semivariograma.html#transformada-de-radon-de-orden-2-de-la-covarianza-exponencial.-válido-en-mathbbrd-para-todo-d.",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.7 Transformada de Radon de orden 2 de la covarianza exponencial. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\).",
+    "text": "4.7 Transformada de Radon de orden 2 de la covarianza exponencial. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\).\n\\[\\gamma_{expRadon2}(h)=\\sigma^2-\\sigma^2\\left(1+\\frac{h}{a}\\right) \\exp \\left(-\\frac{h}{a}\\right)\\]\n\n\nCódigo\nexp2ModelSemiv &lt;- function(h,a,sigma2){sigma2-sigma2*(1+(h/a))*exp(-(h/a))} \ncurve(exp2ModelSemiv(x,10,5),0,60,ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Radon transform of order 2, of exponential covariance\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#transformada-de-radon-de-orden-4-de-la-covarianza-exponencial.-válido-en-mathbbrd-para-todo-d.",
+    "href": "modelos_semivariograma.html#transformada-de-radon-de-orden-4-de-la-covarianza-exponencial.-válido-en-mathbbrd-para-todo-d.",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.8 Transformada de Radon de orden 4 de la covarianza exponencial. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\).",
+    "text": "4.8 Transformada de Radon de orden 4 de la covarianza exponencial. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\).\n\\[\\gamma_{expRadon4}(h)=\\sigma^2-\\sigma^2\\left(1+\\frac{h}{a}+\\frac{1}{3} \\frac{h^2}{a^2}\\right) \\exp \\left(-\\frac{h}{a}\\right)\\]\n\n\nCódigo\nexp4ModelSemi &lt;- function(h,a,sigma2){sigma2-sigma2*(1+(h/a)+((1/3)*((h**2)/(a**2))))*exp(-(h/a))}\ncurve(exp4ModelSemi(x,a=10,sigma2=5),0,50,ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Radon transform of order 4, of exponential covariance\"),cex=1.1)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-gaussiano.-válido-en-mathbbrd-para-todo-d.-a0",
+    "href": "modelos_semivariograma.html#modelo-gaussiano.-válido-en-mathbbrd-para-todo-d.-a0",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.9 Modelo Gaussiano. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(a>0\\)",
+    "text": "4.9 Modelo Gaussiano. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(a&gt;0\\)\n\\[\\gamma_{gaussiano}(h)=\\sigma^2-\\sigma^2\\exp \\left(-\\frac{h^2}{a^2}\\right)\\]\n\n\nCódigo\ngaussianModelSemi &lt;- function(r,a,sigma2){sigma2*(1-exp(-((r**2)/(a**2))))}\ncurve(gaussianModelSemi(x,10,5),0,50,ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Gaussian\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-estable.-válido-en-a0-y-0-alpha-leq-2",
+    "href": "modelos_semivariograma.html#modelo-estable.-válido-en-a0-y-0-alpha-leq-2",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.10 Modelo estable. Válido en \\(a>0\\) y \\(0 < \\alpha \\leq 2\\)",
+    "text": "4.10 Modelo estable. Válido en \\(a&gt;0\\) y \\(0 &lt; \\alpha \\leq 2\\)\n\\[\\gamma_{estable}(r)=\\sigma^2-\\sigma^2\\exp \\left(-\\left(\\frac{r}{a}\\right)^\\alpha\\right) \\quad(a&gt;0,0&lt;\\alpha \\leq 2)\\]\n\n\nCódigo\nhpowModel &lt;- function(r,a,alpha,sigma2){sigma2-sigma2*exp((-1)*((r/a)**alpha))}\ncurve(hpowModel(x,10,1.3,5),0,50,ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Stable\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-exponencial-con-amortiguamiento.-válido-para-d1.-válido-para-d2-sii-a2geq-a1.-válido-para-d3-sii-a2-geq-a1sqrt3.",
+    "href": "modelos_semivariograma.html#modelo-exponencial-con-amortiguamiento.-válido-para-d1.-válido-para-d2-sii-a2geq-a1.-válido-para-d3-sii-a2-geq-a1sqrt3.",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.11 Modelo Exponencial con amortiguamiento. Válido para \\(d=1.\\) Válido para \\(d=2\\) sii \\(a2\\geq a1\\). Válido para d=3 sii \\(a2 \\geq a1\\sqrt(3).\\)",
+    "text": "4.11 Modelo Exponencial con amortiguamiento. Válido para \\(d=1.\\) Válido para \\(d=2\\) sii \\(a2\\geq a1\\). Válido para d=3 sii \\(a2 \\geq a1\\sqrt(3).\\)\n\\[\\gamma_{expAmort}(h)=\\sigma^2-\\sigma^2\\exp \\left(-\\frac{|h|}{a_1}\\right) \\cos \\left(\\frac{h}{a_2}\\right) \\quad\\left(h \\in \\mathbb{R},\\quad a_1,\\quad a_2&gt;0\\right)\\]\n\n\nCódigo\nExpAmortModelSemi &lt;- function(h,a1,a2,sigma2) {sigma2-sigma2*exp((-1)*(abs(h)/a1))*cos(h/a2)}\ncurve(ExpAmortModelSemi(x,6,1.9,5),xlim=c(0,15),ylim=c(0,7),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Damped exponential covariance model\"),cex=1.6)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-j-bessel.-válido-en-mathbbrd-para-todo-d.-a0",
+    "href": "modelos_semivariograma.html#modelo-j-bessel.-válido-en-mathbbrd-para-todo-d.-a0",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.12 Modelo J-Bessel. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(a>0\\)",
+    "text": "4.12 Modelo J-Bessel. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(a&gt;0\\)\n\\[\\gamma_{J-Bessel_d}(h)=\\sigma^2-\\sigma^2\\kappa_d\\left(\\frac{h}{a}\\right)=2^{d / 2-1} \\Gamma\\left(\\frac{d}{2}\\right)\\left(\\frac{h}{a}\\right)^{1-d / 2} J_{d / 2-1}\\left(\\frac{h}{a}\\right) \\quad(a&gt;0)\\]\n\n\nCódigo\nbesseljModelSemi &lt;- function(r,a,n,sigma2){sigma2-sigma2*(2**((n/2)-1))*gamma(n/2)*((r/a)**(1-(n/2)))*besselJ(x = r/a,nu = ((n/2)-1))}\ncurve(besseljModelSemi(x,2.5,3,5),xlim=c(0,15),ylim=c(0,6),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Bessel\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-seno-cardinal.-válido-en-mathbbrd-d123",
+    "href": "modelos_semivariograma.html#modelo-seno-cardinal.-válido-en-mathbbrd-d123",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.13 Modelo Seno-Cardinal. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2,3\\)",
+    "text": "4.13 Modelo Seno-Cardinal. Válido en \\(\\mathbb{R}^d\\), \\(d=1,2,3\\)\n\\[\\gamma_{SenoCardinal}(r)=\\sigma^2-\\sigma^2\\left(\\frac{a}{r}\\right) \\sin \\left(\\frac{r}{a}\\right) \\quad\\left(h \\in \\mathbb{R}^3\\right)\\]\n\n\nCódigo\ncardinasineModel &lt;- function(r,a,sigma2){sigma2-sigma2*(a/r)*sin(r/a)}\ncurve(cardinasineModel(x,0.5,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",xlim=c(0,15),ylim=c(0,6),cex.lab=2,cex.axis=2) \nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Cardinal sin\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-cauchy.-válido-en-mathbbrd-para-todo-d.",
+    "href": "modelos_semivariograma.html#modelo-cauchy.-válido-en-mathbbrd-para-todo-d.",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.14 Modelo Cauchy. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\).",
+    "text": "4.14 Modelo Cauchy. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\).\n\\[\\gamma(h)=\\sigma^2\\left(1-\\left(1+\\frac{h^2}{a^2}\\right)^{-\\alpha}\\right)\\]\n\n\nCódigo\ncauchyModelSemi &lt;- function(r,a,alpha,sigma2){sigma2-sigma2*(1+(r/a)^2)^(-alpha)}\ncurve(cauchyModelSemi(x,1,7,5),xlim=c(0,15),ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Cauchy\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-cauchy-generalizado.-válido-en-mathbbrd-para-todo-d.-kappa_1-geq-0-y-0kappa_1-leq-2",
+    "href": "modelos_semivariograma.html#modelo-cauchy-generalizado.-válido-en-mathbbrd-para-todo-d.-kappa_1-geq-0-y-0kappa_1-leq-2",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.15 Modelo Cauchy generalizado. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(\\kappa_1 \\geq 0\\) y \\(0<\\kappa_1 \\leq 2\\)",
+    "text": "4.15 Modelo Cauchy generalizado. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(\\kappa_1 \\geq 0\\) y \\(0&lt;\\kappa_1 \\leq 2\\)\n\\[\\gamma(h)=\\sigma^2\\left(1-\\left(1+\\left(\\frac{h}{a}\\right)^{\\kappa_2}\\right)^{-\\kappa_1/\\kappa_2}\\right)\\]\n\n\nCódigo\nGencauchyModelSemi &lt;- function(h,a,k1,k2,sigma2){sigma2-sigma2*(1+(h/a)^k2)^(-k1/k2)}\ncurve(GencauchyModelSemi(x,10,5,1.7,5),xlim=c(0,15),ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Generalized Cauchy\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-potencial.válido-en-mathbbrd-para-0-delta-2-ya-que-en-otro-caso-crece-demasiado-rápido-y-con-esto-violaría-la-hipótesis-de-estacionariedad-intrínseca.-un-caso-particular-es-el-modelo-lineal.",
+    "href": "modelos_semivariograma.html#modelo-potencial.válido-en-mathbbrd-para-0-delta-2-ya-que-en-otro-caso-crece-demasiado-rápido-y-con-esto-violaría-la-hipótesis-de-estacionariedad-intrínseca.-un-caso-particular-es-el-modelo-lineal.",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.16 Modelo potencial.Válido en \\(\\mathbb{R}^d\\) para \\(0< \\delta <2\\), ya que en otro caso crece demasiado rápido y con esto violaría la hipótesis de estacionariedad intrínseca. Un caso particular es el modelo lineal.",
+    "text": "4.16 Modelo potencial.Válido en \\(\\mathbb{R}^d\\) para \\(0&lt; \\delta &lt;2\\), ya que en otro caso crece demasiado rápido y con esto violaría la hipótesis de estacionariedad intrínseca. Un caso particular es el modelo lineal.\n\\[\\gamma(h;\\Theta) =\n        b||h||^\\delta, \\quad\\quad  \\text{$b&gt;0$}.\n\\]\n\n\nCódigo\npotencial &lt;- function(h,alpha,sigma2){sigma2*(h)^(alpha)}\ncurve(potencial(x,1.8,1),xlim=c(0,2.6),ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Potential\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-matern.-válido-en-mathbbrd-para-todo-d.-a0-y-nu0",
+    "href": "modelos_semivariograma.html#modelo-matern.-válido-en-mathbbrd-para-todo-d.-a0-y-nu0",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.17 Modelo Matern. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(a>0\\) y \\(\\nu>0\\)",
+    "text": "4.17 Modelo Matern. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(a&gt;0\\) y \\(\\nu&gt;0\\)\n\\[C(r)=\\frac{1}{2^{\\nu-1} \\Gamma(\\nu)}\\left(\\frac{r}{a}\\right)^\\nu K_\\nu\\left(\\frac{r}{a}\\right) \\quad(a&gt;0, \\nu \\geq 0)\\]\n\n\nCódigo\nMaternKModelSemi &lt;- function(r,a,v,sigma2){sigma2-sigma2*(1/((2**(v-1))*gamma(v)))*((r/a)**v)*besselK(x = r/a,nu = v)}\ncurve(MaternKModelSemi(x,a =10,v = 0.25,sigma2=5),xlim=c(0,15),ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Matérn\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-lanteujoul.-válido-en-mathbbrd-para-todo-d.-a0-y-nu0",
+    "href": "modelos_semivariograma.html#modelo-lanteujoul.-válido-en-mathbbrd-para-todo-d.-a0-y-nu0",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "4.18 Modelo Lanteujoul. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(a>0\\) y \\(\\nu>0\\)",
+    "text": "4.18 Modelo Lanteujoul. Válido en \\(\\mathbb{R}^d\\), para todo \\(d\\). \\(a&gt;0\\) y \\(\\nu&gt;0\\)\n\\[\\gamma(h;\\Theta)=\\sigma^2-\\sigma^2\\sin\\left(\\frac{\\pi}{2}\\exp\\left(-\\frac{|h|}{a}\\right)\\right)\\]\n\n\nCódigo\nLanteoujulModelSemi &lt;- function(h,a,sigma2){sigma2-sigma2*sin((pi/2)*exp(-h/a))}\ncurve(LanteoujulModelSemi(x,a =10,sigma2=5),xlim=c(0,40),ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Lantéoujul\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-bessel-exponencial-con-amortiguamiento",
+    "href": "modelos_semivariograma.html#modelo-bessel-exponencial-con-amortiguamiento",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "5.1 Modelo Bessel + Exponencial con amortiguamiento",
+    "text": "5.1 Modelo Bessel + Exponencial con amortiguamiento\n\n\nCódigo\ncurve(besseljModelSemi(x,6,3,2.7)+ExpAmortModelSemi(x,4,1.9,3.1),xlim=c(0,15),ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Damped exponential covariance model+Bessel\"),cex=1.4)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-estable-seno-cardinal",
+    "href": "modelos_semivariograma.html#modelo-estable-seno-cardinal",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "5.2 Modelo Estable + Seno cardinal",
+    "text": "5.2 Modelo Estable + Seno cardinal\n\n\nCódigo\ncurve(hpowModel(x,10,1.3,2.5)+cardinasineModel(x,0.5,2.5),xlim=c(0,15),ylim=c(0,5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Stable+Cardinal sin\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#modelo-pentaesférico-triangular",
+    "href": "modelos_semivariograma.html#modelo-pentaesférico-triangular",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "5.3 Modelo Pentaesférico + Triangular",
+    "text": "5.3 Modelo Pentaesférico + Triangular\n\n\nCódigo\ncurve(pentaModelSemi(x,10,2.5)+triangleModelSemi(x,10,2.5),main=\"\",ylab=\"\",xlab=\"h\",xlim=c(0,15),ylim=c(0,5),col=\"darkblue\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Pentaspherical+Triangular\"),cex=2)",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "modelos_semivariograma.html#pepitaesféricoexponencial.-válido-en-mathbbr3-el-esférico-y-en-mathbbrd-los-otros-entonces-la-combinación-lineal-de-ellos-es-válida-en-mathbbr3",
+    "href": "modelos_semivariograma.html#pepitaesféricoexponencial.-válido-en-mathbbr3-el-esférico-y-en-mathbbrd-los-otros-entonces-la-combinación-lineal-de-ellos-es-válida-en-mathbbr3",
+    "title": "4  Modelos de semivarianza espacial",
+    "section": "5.4 Pepita+esférico+exponencial. Válido en \\(\\mathbb{R}^3\\) el esférico y en \\(\\mathbb{R}^d\\) los otros, entonces la combinación lineal de ellos es válida en \\(\\mathbb{R}^3\\)",
+    "text": "5.4 Pepita+esférico+exponencial. Válido en \\(\\mathbb{R}^3\\) el esférico y en \\(\\mathbb{R}^d\\) los otros, entonces la combinación lineal de ellos es válida en \\(\\mathbb{R}^3\\)\n\n\nCódigo\ncurve(4+sphericalModelSemi(x,10,16)+expModelSemi(x,7,4),xlim=c(0,30),ylim=c(0,25),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Nugget+spherical+exponential\"),cex=2)\n\n\n\n\n\n\n\n\n\n\n\nCódigo\nlibrary(geoR)\ncurve(5-cov.spatial(x,cov.model=\"gneiting.matern\",cov.pars = c(5, 11),kappa = c(0.125,1.5)),xlim=c(0,30),ylim=c(0,5.5),col=\"darkblue\",main=\"\",ylab=\"\",xlab=\"h\",cex.lab=2,cex.axis=2)\nloc &lt;- par(\"usr\")\ntext(loc[1], loc[4],expression(paste(gamma,\"(h)\")), xpd = T, adj = c(1,0),cex=3)\nlegend(\"bottomright\",c(\"Gneiting-Matern\"),cex=2)\n\n\n\n\n\n\n\n\n\n\n\nCódigo\nlibrary(geoR)\nlibrary(ggplot2)\n\nh      &lt;- seq(0, 30, length.out = 500)\nkappas &lt;- c(0.2, 0.5, 2.5, 3.5, 4.0, 5.0, 7.0, 10.0, 20.0)\nphi    &lt;- 2.0\n\ndf &lt;- do.call(rbind, lapply(kappas, function(k) {\n  data.frame(\n    h     = h,\n    rho   = matern(u = h, phi = phi, kappa = k),\n    Curve = sprintf(\"kappa = %.1f, range = %.1f\", k, phi)\n  )\n}))\ndf$Curve &lt;- factor(df$Curve, levels = unique(df$Curve))\n\nggplot(df, aes(x = h, y = rho, color = Curve)) +\n  geom_line(linewidth = 1.1) +\n  labs(\n    title = \"Matérn Correlation Function\",\n    x     = \"Spatial lag (h)\",\n    y     = expression(Correlation ~ rho(h)),\n    color = \"Parameters\"\n  ) +\n  theme_minimal(base_size = 11) +\n  theme(\n    legend.position        = \"inside\",\n    legend.position.inside = c(0.98, 0.98),\n    legend.justification   = c(\"right\", \"top\"),\n    legend.background      = element_rect(fill = \"white\", color = \"grey80\")\n  )",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Modelos de semivarianza espacial</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html",
+    "href": "Wendland.html",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "",
+    "text": "6 Motivación\nLos modelos de covarianza clásicos de la geoestadística (exponencial, gaussiano, Matérn) son estrictamente positivos para toda distancia: dos observaciones cualesquiera, por lejanas que estén, quedan correlacionadas. Con \\(n\\) observaciones, la matriz de covarianza \\(\\boldsymbol{\\Sigma}\\) es densa, y evaluar la verosimilitud o calcular el predictor kriging cuesta \\(O(n^3)\\) operaciones y \\(O(n^2)\\) de memoria.\nLas funciones de Wendland (Wendland, 1995) son funciones radiales polinómicas a trozos, de soporte compacto y definidas positivas: valen exactamente cero a partir de una distancia \\(\\beta\\). Con ellas, \\(\\boldsymbol{\\Sigma}\\) es dispersa y se pueden usar factorizaciones de Cholesky dispersas. Además, a diferencia del modelo esférico (también de soporte compacto, pero válido solo hasta \\(\\mathbb{R}^3\\) y no diferenciable en el origen), la familia de Wendland permite escoger la suavidad y la dimensión de validez.\nLa versión que hoy se usa en estadística es la Wendland generalizada (Gneiting, 2002; Zastavnyi y Trigub, 2002), estudiada a fondo por Bevilacqua, Faouzi, Furrer y Porcu (2019), que la conecta con el modelo de Matérn.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#notación",
+    "href": "Wendland.html#notación",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "7.1 Notación",
+    "text": "7.1 Notación\nSea \\(\\{Z(\\mathbf{s}) : \\mathbf{s} \\in D \\subset \\mathbb{R}^d\\}\\) un campo aleatorio. Para un modelo isotrópico escribimos \\[C(\\mathbf{h}) = \\sigma^2\\,\\varphi\\!\\left(\\frac{\\|\\mathbf{h}\\|}{\\beta}\\right),\\] donde \\(\\varphi:[0,\\infty)\\to\\mathbb{R}\\) es una correlación radial con \\(\\varphi(0)=1\\), \\(\\sigma^2&gt;0\\) es la meseta parcial (varianza) y \\(\\beta&gt;0\\) es un parámetro de escala. En los modelos de Wendland, \\(\\beta\\) es el radio del soporte: \\(C(\\mathbf{h})=0\\) si \\(\\|\\mathbf{h}\\|\\ge \\beta\\).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#caso-base-funciones-de-askey-kappa-0",
+    "href": "Wendland.html#caso-base-funciones-de-askey-kappa-0",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "7.2 Caso base: funciones de Askey (\\(\\kappa = 0\\))",
+    "text": "7.2 Caso base: funciones de Askey (\\(\\kappa = 0\\))\nLa función truncada de potencia de Askey (1973) es \\[\\varphi_{\\mu,0}(r) = (1-r)_+^{\\mu}, \\qquad (x)_+ = \\max(x,0).\\] Es definida positiva en \\(\\mathbb{R}^d\\) si y solo si \\(\\mu \\ge (d+1)/2\\) (Askey, 1973; Zastavnyi, 2000). En particular, la función triangular \\((1-r)_+\\) es válida en \\(\\mathbb{R}\\) pero no en \\(\\mathbb{R}^2\\) (lo comprobamos numéricamente en la Sección 12.4).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#wendland-original-varphi_dk",
+    "href": "Wendland.html#wendland-original-varphi_dk",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "7.3 Wendland original \\(\\varphi_{d,k}\\)",
+    "text": "7.3 Wendland original \\(\\varphi_{d,k}\\)\nWendland (1995) construyó, para cada dimensión \\(d\\) y cada entero \\(k\\ge 0\\), la función de grado polinómico mínimo que es definida positiva en \\(\\mathbb{R}^d\\) y de clase \\(C^{2k}\\) en el origen. Con \\(\\ell = \\lfloor d/2\\rfloor + k + 1\\):\n\n\n\n\n\n\n\n\n\\(k\\)\n\\(\\varphi_{d,k}(r)\\) para \\(0\\le r&lt;1\\) (normalizada, \\(\\varphi(0)=1\\))\nSuavidad en el origen\n\n\n\n\n0\n\\((1-r)^{\\ell}\\)\n\\(C^0\\)\n\n\n1\n\\((1-r)^{\\ell+1}\\,\\big[(\\ell+1)r + 1\\big]\\)\n\\(C^2\\)\n\n\n2\n\\((1-r)^{\\ell+2}\\,\\big[(\\ell^2+4\\ell+3)r^2 + (3\\ell+6)r + 3\\big]/3\\)\n\\(C^4\\)\n\n\n3\n\\((1-r)^{\\ell+3}\\,\\big[(\\ell^3+9\\ell^2+23\\ell+15)r^3 + (6\\ell^2+36\\ell+45)r^2 + (15\\ell+45)r + 15\\big]/15\\)\n\\(C^6\\)\n\n\n\ny \\(\\varphi_{d,k}(r)=0\\) para \\(r\\ge 1\\). Por ejemplo, en \\(d=2\\): \\(\\varphi_{2,1}(r) = (1-r)_+^4(4r+1)\\) y \\(\\varphi_{2,2}(r) = (1-r)_+^6(35r^2+18r+3)/3\\). Estas son las funciones que implementa fields::Wendland() (argumentos dimension y k).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#wendland-generalizada-varphi_mukappa",
+    "href": "Wendland.html#wendland-generalizada-varphi_mukappa",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "7.4 Wendland generalizada \\(\\varphi_{\\mu,\\kappa}\\)",
+    "text": "7.4 Wendland generalizada \\(\\varphi_{\\mu,\\kappa}\\)\nPara \\(\\kappa&gt;0\\) y \\(\\mu&gt;0\\) se define (Gneiting, 2002; Bevilacqua et al., 2019, ec. 1) \\[\\varphi_{\\mu,\\kappa}(r) =\n\\begin{cases}\n\\dfrac{1}{B(2\\kappa,\\mu+1)} \\displaystyle\\int_r^1 u\\,(u^2-r^2)^{\\kappa-1}(1-u)^{\\mu}\\,du, & 0\\le r&lt;1,\\\\[2ex]\n0, & r\\ge 1,\n\\end{cases}\\] donde \\(B(\\cdot,\\cdot)\\) es la función beta, y se toma \\(\\varphi_{\\mu,0}(r) = (1-r)_+^\\mu\\) (el caso de Askey). El modelo de covarianza es \\[C(\\mathbf{h}) = \\sigma^2\\,\\varphi_{\\mu,\\kappa}\\!\\left(\\|\\mathbf{h}\\|/\\beta\\right).\\]\nParámetros\n\n\\(\\beta&gt;0\\): soporte (alcance exacto). La correlación es cero para \\(\\|\\mathbf{h}\\|\\ge\\beta\\).\n\\(\\kappa\\ge0\\): suavidad. Hace el papel de \\(\\nu-1/2\\) en el modelo de Matérn.\n\\(\\mu\\): parámetro de forma. Controla qué tan rápido cae la correlación dentro del soporte y en qué dimensiones el modelo es válido.\n\\(\\sigma^2\\): varianza (meseta parcial); con pepita \\(\\tau^2\\), la meseta total es \\(\\sigma^2+\\tau^2\\).\n\nFormas cerradas (Bevilacqua et al., 2019) para \\(0\\le r&lt;1\\): \\[\\begin{aligned}\n\\varphi_{\\mu,0}(r) &= (1-r)^{\\mu},\\\\\n\\varphi_{\\mu,1}(r) &= (1-r)^{\\mu+1}\\big(1+(\\mu+1)r\\big),\\\\\n\\varphi_{\\mu,2}(r) &= (1-r)^{\\mu+2}\\Big(1+(\\mu+2)r+\\tfrac{\\mu^2+4\\mu+3}{3}\\,r^2\\Big).\n\\end{aligned}\\] Para \\(\\kappa\\) entero, la Wendland original es el caso particular \\(\\varphi_{d,k} = \\varphi_{\\mu,\\kappa}\\) con \\(\\kappa=k\\) y \\(\\mu=\\ell=\\lfloor d/2\\rfloor+k+1\\), que es el menor entero que hace válida la función en \\(\\mathbb{R}^d\\). Para \\(\\kappa\\) no entero, \\(\\varphi_{\\mu,\\kappa}\\) se expresa con la función hipergeométrica de Gauss (Hubbert, 2012; véase también la documentación del modelo GenWend de GeoModels) o se calcula por integración numérica, como haremos en R.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#modelo-completo-con-pepita",
+    "href": "Wendland.html#modelo-completo-con-pepita",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "7.5 Modelo completo con pepita",
+    "text": "7.5 Modelo completo con pepita\n\\[C(\\mathbf{h}) =\n\\begin{cases}\n\\tau^2 + \\sigma^2, & \\mathbf{h}=\\mathbf{0},\\\\\n\\sigma^2\\,\\varphi_{\\mu,\\kappa}(\\|\\mathbf{h}\\|/\\beta), & \\mathbf{h}\\ne\\mathbf{0}.\n\\end{cases}\\]\nLa anisotropía geométrica se incorpora reemplazando \\(\\|\\mathbf{h}\\|\\) por \\(\\|\\mathbf{A}\\mathbf{h}\\|\\) con \\(\\mathbf{A}\\) invertible; el soporte pasa a ser un elipsoide y la validez se conserva.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#condición-de-definida-positiva",
+    "href": "Wendland.html#condición-de-definida-positiva",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "8.1 Condición de definida positiva",
+    "text": "8.1 Condición de definida positiva\nTeorema (Zastavnyi y Trigub, 2002; Gneiting, 2002; Bevilacqua et al., 2019). Para \\(\\kappa\\ge0\\), la función \\(\\varphi_{\\mu,\\kappa}(\\|\\cdot\\|)\\) es definida positiva en \\(\\mathbb{R}^d\\) si y solo si \\[\\mu \\;\\ge\\; \\lambda(d,\\kappa) := \\frac{d+1}{2} + \\kappa .\\]\nConsecuencias prácticas:\n\nLa validez depende de la dimensión. Un modelo válido en \\(\\mathbb{R}^d\\) es válido en \\(\\mathbb{R}^{d'}\\) para todo \\(d'\\le d\\), pero no al revés. Si se tratan datos espacio-temporales como puntos de \\(\\mathbb{R}^3\\), o datos en 3D, hay que subir \\(\\mu\\).\nValores mínimos de \\(\\mu\\):\n\n\n\n\n\n\\(\\kappa=0\\)\n\\(\\kappa=1\\)\n\\(\\kappa=2\\)\n\\(\\kappa=3\\)\n\n\n\n\n\\(d=1\\)\n1\n2\n3\n4\n\n\n\\(d=2\\)\n1.5\n2.5\n3.5\n4.5\n\n\n\\(d=3\\)\n2\n3\n4\n5\n\n\n\n\nEn software que fija \\(\\mu\\) a partir de dimension (como fields), el argumento dimension debe ser al menos la dimensión real de los datos. fields::wendland.cov() lo toma de ncol(x1), pero si se llama directamente Wendland(d, dimension = 1, k = 1) con datos en el plano, el modelo resultante (\\(\\mu=2\\)) no es válido en \\(\\mathbb{R}^2\\).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#propiedades-espectrales",
+    "href": "Wendland.html#propiedades-espectrales",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "8.2 Propiedades espectrales",
+    "text": "8.2 Propiedades espectrales\nLa densidad espectral (radial) de \\(\\varphi_{\\mu,\\kappa}\\) existe, es positiva bajo la condición anterior y decae como \\[\\widehat{\\varphi}_{\\mu,\\kappa}(z) \\asymp z^{-2\\lambda} = z^{-(d+1+2\\kappa)}, \\qquad z\\to\\infty\\] (Bevilacqua et al., 2019, Teorema 1). La densidad espectral de Matérn con suavidad \\(\\nu\\) decae como \\(z^{-(d+2\\nu)}\\). Las dos coinciden cuando \\[\\boxed{\\;\\nu = \\kappa + \\tfrac12\\;}\\] Esta es la razón de fondo de la analogía entre ambas familias.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#suavidad-y-comportamiento-en-el-origen",
+    "href": "Wendland.html#suavidad-y-comportamiento-en-el-origen",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "8.3 Suavidad y comportamiento en el origen",
+    "text": "8.3 Suavidad y comportamiento en el origen\n\nUn campo gaussiano con covarianza \\(\\varphi_{\\mu,\\kappa}\\) es \\(k\\) veces diferenciable en media cuadrática (y sus trayectorias son \\(k\\) veces diferenciables) si y solo si \\(\\kappa &gt; k - 1/2\\) (Bevilacqua et al., 2019).\n\\(\\kappa=0\\): comportamiento lineal en el origen (\\(\\varphi(r)\\approx 1-\\mu r\\)), como el exponencial (\\(\\nu=1/2\\)). Trayectorias continuas pero no diferenciables.\n\\(\\kappa=1\\): comportamiento parabólico en el origen, como Matérn con \\(\\nu=3/2\\); trayectorias una vez diferenciables.\n\\(\\kappa=2\\): análogo a Matérn con \\(\\nu=5/2\\); dos veces diferenciables.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#relación-con-matérn-y-con-el-modelo-gaussiano",
+    "href": "Wendland.html#relación-con-matérn-y-con-el-modelo-gaussiano",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "8.4 Relación con Matérn y con el modelo gaussiano",
+    "text": "8.4 Relación con Matérn y con el modelo gaussiano\n\nEquivalencia de medidas gaussianas (Bevilacqua et al., 2019, Teoremas 4 y 5). En \\(d=1,2,3\\), con \\(\\mu &gt; \\lambda(d,\\kappa)+d/2\\), dos modelos Wendland generalizados con el mismo \\((\\mu,\\kappa)\\) inducen medidas gaussianas equivalentes en dominios acotados si y solo si \\[\\frac{\\sigma_0^2}{\\beta_0^{2\\kappa+1}} = \\frac{\\sigma_1^2}{\\beta_1^{2\\kappa+1}} .\\] El parámetro microergódico es \\(\\sigma^2/\\beta^{2\\kappa+1}\\): bajo asintótica de dominio fijo (relleno), solo esa combinación se estima consistentemente, no \\(\\sigma^2\\) y \\(\\beta\\) por separado. Algo análogo ocurre con Matérn, cuyo parámetro microergódico es \\(\\sigma^2/\\alpha^{2\\nu}\\) (Zhang, 2004). Además, un Matérn con \\(\\nu=\\kappa+1/2\\) y un Wendland generalizado son equivalentes cuando sus parámetros microergódicos coinciden salvo una constante que depende de \\((\\mu,\\kappa)\\). Por eso, la predicción kriging con uno u otro es asintóticamente igual de eficiente.\nLímite de Matérn. Reescalando adecuadamente el soporte, \\(\\varphi_{\\mu,\\kappa}\\) converge al modelo de Matérn con \\(\\nu=\\kappa+1/2\\) cuando \\(\\mu\\to\\infty\\) (Bevilacqua, Caamaño-Carrillo y Porcu, 2022). GeoModels implementa esta versión reescalada como GenWend_Matern.\nLímite gaussiano. Con un reescalamiento apropiado, las funciones de Wendland convergen a la covarianza gaussiana cuando la suavidad tiende a infinito (Chernih, Sloan y Womersley, 2014).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#recordatorio",
+    "href": "Wendland.html#recordatorio",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "9.1 Recordatorio",
+    "text": "9.1 Recordatorio\n\n\\(Z\\) es estacionario de segundo orden si \\(E[Z(\\mathbf{s})]=m\\) es constante y \\(\\operatorname{Cov}(Z(\\mathbf{s}),Z(\\mathbf{s}+\\mathbf{h}))=C(\\mathbf{h})\\) depende solo de \\(\\mathbf{h}\\). En particular, \\(\\operatorname{Var}(Z(\\mathbf{s}))=C(\\mathbf{0})&lt;\\infty\\).\n\\(Z\\) es intrínsecamente estacionario si \\(E[Z(\\mathbf{s}+\\mathbf{h})-Z(\\mathbf{s})]=0\\) y \\(\\operatorname{Var}(Z(\\mathbf{s}+\\mathbf{h})-Z(\\mathbf{s})) = 2\\gamma(\\mathbf{h})\\) depende solo de \\(\\mathbf{h}\\).\nEstacionario de segundo orden \\(\\Rightarrow\\) intrínseco, con \\(\\gamma(\\mathbf{h}) = C(\\mathbf{0}) - C(\\mathbf{h})\\). El recíproco es falso: el movimiento browniano o el modelo potencia \\(\\gamma(h)=b\\,h^{\\alpha}\\), \\(0&lt;\\alpha&lt;2\\), son intrínsecos pero no tienen covarianza estacionaria.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#cuándo-es-estacionario-de-segundo-orden-el-modelo-de-wendland",
+    "href": "Wendland.html#cuándo-es-estacionario-de-segundo-orden-el-modelo-de-wendland",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "9.2 ¿Cuándo es estacionario de segundo orden el modelo de Wendland?",
+    "text": "9.2 ¿Cuándo es estacionario de segundo orden el modelo de Wendland?\nUn campo con covarianza de Wendland es estacionario de segundo orden siempre que:\n\nla media sea constante, \\(E[Z(\\mathbf{s})]=m\\) (si hay tendencia, el modelo se aplica a los residuos \\(Z(\\mathbf{s})-\\mathbf{x}(\\mathbf{s})^\\top\\boldsymbol\\theta\\));\nlos parámetros estén en la región admisible: \\(\\sigma^2&gt;0\\), \\(\\tau^2\\ge0\\), \\(\\beta&gt;0\\), \\(\\kappa\\ge0\\) y \\(\\mu\\ge (d+1)/2+\\kappa\\).\n\nEn ese caso \\(C\\) es acotada, con \\(C(\\mathbf{0})=\\sigma^2+\\tau^2&lt;\\infty\\), y define una covarianza estacionaria legítima en \\(\\mathbb{R}^d\\).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#existe-la-semivarianza",
+    "href": "Wendland.html#existe-la-semivarianza",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "9.3 ¿Existe la semivarianza?",
+    "text": "9.3 ¿Existe la semivarianza?\nSí, siempre que el modelo sea válido. Como el proceso es estacionario de segundo orden, también es intrínseco, y \\[\\gamma(\\mathbf{h}) =\n\\begin{cases}\n0, & \\mathbf{h}=\\mathbf{0},\\\\[0.5ex]\n\\tau^2 + \\sigma^2\\Big[1-\\varphi_{\\mu,\\kappa}\\big(\\|\\mathbf{h}\\|/\\beta\\big)\\Big], & 0&lt;\\|\\mathbf{h}\\|&lt;\\beta,\\\\[0.5ex]\n\\tau^2 + \\sigma^2, & \\|\\mathbf{h}\\|\\ge\\beta.\n\\end{cases}\\] Por ejemplo, con \\(\\kappa=1\\): \\[\\gamma(h) = \\tau^2 + \\sigma^2\\Big[1-(1-h/\\beta)^{\\mu+1}\\big(1+(\\mu+1)h/\\beta\\big)\\Big],\\qquad 0&lt;h&lt;\\beta .\\]\nCaracterísticas del semivariograma:\n\nEs acotado y alcanza la meseta \\(\\tau^2+\\sigma^2\\) exactamente en \\(h=\\beta\\). El alcance es un alcance verdadero, como en el esférico, no un “alcance práctico” del 95 % como en el exponencial o el gaussiano.\nEl alcance práctico (donde \\(\\gamma\\) llega al 95 % de la meseta parcial) es menor que \\(\\beta\\) y disminuye al crecer \\(\\mu\\) (ver Sección 12.2).\nEs monótono no decreciente, porque \\(\\varphi_{\\mu,\\kappa}\\) es no negativa y decreciente en \\([0,1]\\). No puede representar efecto agujero (correlaciones negativas).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#hay-casos-en-que-el-modelo-sea-solo-intrínseco",
+    "href": "Wendland.html#hay-casos-en-que-el-modelo-sea-solo-intrínseco",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "9.4 ¿Hay casos en que el modelo sea solo intrínseco?",
+    "text": "9.4 ¿Hay casos en que el modelo sea solo intrínseco?\nNo. Para ningún valor de los parámetros el modelo de Wendland da un proceso intrínseco que no sea estacionario de segundo orden. O es una covarianza válida (y entonces estacionario de segundo orden e intrínseco a la vez), o no es válido en ningún sentido. El argumento es el siguiente.\nProposición. Sea \\(\\varphi\\) continua, con \\(\\varphi(0)=1\\) y soporte en \\([0,1]\\). Entonces \\(\\gamma(\\mathbf{h}) = \\sigma^2\\,[1-\\varphi(\\|\\mathbf{h}\\|/\\beta)]\\) es un semivariograma válido (condicionalmente definido negativo) en \\(\\mathbb{R}^d\\) si y solo si \\(\\varphi(\\|\\cdot\\|)\\) es definida positiva en \\(\\mathbb{R}^d\\).\nEsquema de la prueba. (\\(\\Leftarrow\\)) Si \\(\\varphi\\) es definida positiva, \\(\\gamma = C(\\mathbf 0)-C(\\mathbf h)\\) con \\(C=\\sigma^2\\varphi\\). (\\(\\Rightarrow\\)) \\(\\gamma\\) es acotado. Todo semivariograma acotado proviene de una covarianza estacionaria: \\(\\gamma(\\mathbf{h}) = C^*(\\mathbf 0)-C^*(\\mathbf h)\\) con \\(C^*\\) definida positiva (Gneiting, Sasvári y Schlather, 2001). Entonces \\(C^*(\\mathbf h) = c + \\sigma^2\\varphi(\\|\\mathbf h\\|/\\beta)\\) con \\(c = C^*(\\mathbf 0)-\\sigma^2\\), y \\(C^*\\) es constante e igual a \\(c\\) para \\(\\|\\mathbf h\\|\\ge\\beta\\). El promedio de \\(C^*\\) sobre bolas crecientes converge a la masa que su medida espectral \\(F^*\\) pone en el origen, así que \\(c = F^*(\\{\\mathbf 0\\})\\ge0\\). Al quitar ese átomo, \\(C^*-c = \\sigma^2\\varphi(\\|\\cdot\\|/\\beta)\\) tiene medida espectral \\(F^*-c\\,\\delta_{\\mathbf 0}\\ge 0\\), luego es definida positiva. \\(\\square\\)\nInterpretación\n\nSi \\(\\mu &lt; (d+1)/2+\\kappa\\), la función no es covarianza en \\(\\mathbb{R}^d\\) y \\(1-\\varphi\\) tampoco es semivariograma válido: puede dar varianzas negativas de combinaciones lineales y matrices de kriging no invertibles.\nEl carácter “solo intrínseco” aparece cuando el semivariograma no está acotado. Un Wendland, por construcción, está acotado.\nEn la práctica, la estacionariedad solo intrínseca puede aparecer en tres situaciones relacionadas, que no son propiedades del modelo de Wendland en sí:\n\nun modelo anidado con una componente no acotada, por ejemplo \\(\\gamma(h) = \\tau^2 + \\sigma^2[1-\\varphi_{\\mu,\\kappa}(h/\\beta)] + b\\,h^{\\alpha}\\), que es intrínseco pero no estacionario de segundo orden;\nuna tendencia no modelada: el semivariograma empírico crece sin estabilizarse y un Wendland (como cualquier modelo con meseta) ajusta mal; se deben modelar la tendencia o usar un modelo no acotado;\nel marco de funciones aleatorias intrínsecas de orden \\(k\\) (covarianzas generalizadas), que es otro contexto.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#resumen",
+    "href": "Wendland.html#resumen",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "9.5 Resumen",
+    "text": "9.5 Resumen\n\n\n\n\n\n\n\n\n\nSituación\n¿Covarianza válida?\n¿Semivariograma?\nEstacionariedad\n\n\n\n\n\\(\\mu\\ge\\frac{d+1}{2}+\\kappa\\), media constante\nSí\nSí, \\(\\gamma=C(\\mathbf0)-C(\\mathbf h)\\), meseta en \\(\\beta\\)\nSegundo orden (luego intrínseca)\n\n\n\\(\\mu\\ge\\frac{d+1}{2}+\\kappa\\), media con tendencia\nSí, para los residuos\nSí, de los residuos\nSegundo orden de los residuos\n\n\n\\(\\mu&lt;\\frac{d+1}{2}+\\kappa\\)\nNo\nNo\nNinguna: modelo inválido en \\(\\mathbb{R}^d\\)\n\n\nWendland + componente no acotada (\\(b h^\\alpha\\))\nNo\nSí\nSolo intrínseca",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#implementación-de-la-wendland-generalizada",
+    "href": "Wendland.html#implementación-de-la-wendland-generalizada",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.1 Implementación de la Wendland generalizada",
+    "text": "12.1 Implementación de la Wendland generalizada\n\n\nCódigo\n# Correlación Wendland generalizada phi_{mu,kappa}(r), r = h / beta\ngw_cor &lt;- function(r, mu, kappa) {\n  r &lt;- abs(r)\n  out &lt;- numeric(length(r))\n  s &lt;- r &lt; 1\n  x &lt;- r[s]\n  if (kappa == 0) {\n    out[s] &lt;- (1 - x)^mu\n  } else if (kappa == 1) {\n    out[s] &lt;- (1 - x)^(mu + 1) * (1 + (mu + 1) * x)\n  } else if (kappa == 2) {\n    out[s] &lt;- (1 - x)^(mu + 2) * (1 + (mu + 2) * x + (mu^2 + 4 * mu + 3) * x^2 / 3)\n  } else {\n    # Caso general (kappa real): integración numérica de la definición\n    out[s] &lt;- vapply(x, function(ri) {\n      integrate(function(u) u * (u^2 - ri^2)^(kappa - 1) * (1 - u)^mu,\n                lower = ri, upper = 1, rel.tol = 1e-10)$value\n    }, numeric(1)) / beta(2 * kappa, mu + 1)\n  }\n  dim(out) &lt;- dim(r)\n  out\n}\n\n# Covarianza y semivariograma con pepita\ngw_cov &lt;- function(h, sigma2, beta, mu, kappa, tau2 = 0) {\n  sigma2 * gw_cor(h / beta, mu, kappa) + tau2 * (h == 0)\n}\ngw_vario &lt;- function(h, sigma2, beta, mu, kappa, tau2 = 0) {\n  ifelse(h == 0, 0, tau2 + sigma2 * (1 - gw_cor(h / beta, mu, kappa)))\n}\n\n\nComprobamos las formas cerradas contra la integral y contra fields::Wendland(). La Wendland original \\(\\varphi_{d,k}\\) corresponde a \\(\\mu=\\lfloor d/2\\rfloor+k+1\\):\n\n\nCódigo\nr &lt;- seq(0, 1.2, by = 0.01)\ngw_integral &lt;- function(r, mu, kappa) {\n  vapply(r, function(ri) if (ri &gt;= 1) 0 else\n    integrate(function(u) u * (u^2 - ri^2)^(kappa - 1) * (1 - u)^mu, ri, 1,\n              rel.tol = 1e-10)$value, numeric(1)) / beta(2 * kappa, mu + 1)\n}\ndata.frame(\n  comparacion = c(\"forma cerrada vs integral (mu=4, kappa=1)\",\n                  \"forma cerrada vs integral (mu=5, kappa=2)\",\n                  \"fields::Wendland(dimension=2, k=1) vs GW(mu=3, kappa=1)\",\n                  \"fields::Wendland(dimension=2, k=2) vs GW(mu=4, kappa=2)\",\n                  \"fields::Wendland(dimension=3, k=1) vs GW(mu=3, kappa=1)\"),\n  max_dif_abs = c(max(abs(gw_cor(r, 4, 1) - gw_integral(r, 4, 1))),\n                  max(abs(gw_cor(r, 5, 2) - gw_integral(r, 5, 2))),\n                  max(abs(gw_cor(r, 3, 1) - Wendland(r, aRange = 1, dimension = 2, k = 1))),\n                  max(abs(gw_cor(r, 4, 2) - Wendland(r, aRange = 1, dimension = 2, k = 2))),\n                  max(abs(gw_cor(r, 3, 1) - Wendland(r, aRange = 1, dimension = 3, k = 1))))\n)\n\n\n\n\n\n\ncomparacion\nmax_dif_abs\n\n\n\n\nforma cerrada vs integral (mu=4, kappa=1)\n0\n\n\nforma cerrada vs integral (mu=5, kappa=2)\n0\n\n\nfields::Wendland(dimension=2, k=1) vs GW(mu=3, kappa=1)\n0\n\n\nfields::Wendland(dimension=2, k=2) vs GW(mu=4, kappa=2)\n0\n\n\nfields::Wendland(dimension=3, k=1) vs GW(mu=3, kappa=1)\n0",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#sec-graficos",
+    "href": "Wendland.html#sec-graficos",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.2 Gráficos de covarianza y semivariograma",
+    "text": "12.2 Gráficos de covarianza y semivariograma\n\n\nCódigo\nh &lt;- seq(0, 1.2, length.out = 400)\nd &lt;- 2\ndf_k &lt;- do.call(rbind, lapply(0:3, function(k) {\n  mu &lt;- (d + 1) / 2 + k\n  data.frame(h = h, rho = gw_cor(h, mu, k),\n             modelo = sprintf(\"kappa = %d, mu = %.1f\", k, mu))\n}))\ndf_mu &lt;- do.call(rbind, lapply(c(2.5, 4, 6, 10), function(mu) {\n  data.frame(h = h, rho = gw_cor(h, mu, 1), modelo = sprintf(\"mu = %g\", mu))\n}))\np1 &lt;- ggplot(df_k, aes(h, rho, colour = modelo)) + geom_line(linewidth = 0.9) +\n  labs(x = \"h / beta\", y = \"correlación\", colour = NULL, title = \"Variando kappa\") +\n  theme_minimal() + theme(legend.position = \"bottom\") +\n  guides(colour = guide_legend(ncol = 2))\np2 &lt;- ggplot(df_mu, aes(h, rho, colour = modelo)) + geom_line(linewidth = 0.9) +\n  labs(x = \"h / beta\", y = \"correlación\", colour = NULL, title = \"Variando mu (kappa = 1)\") +\n  theme_minimal() + theme(legend.position = \"bottom\")\nif (requireNamespace(\"patchwork\", quietly = TRUE)) {\n  patchwork::wrap_plots(p1, p2)\n} else {\n  print(p1); print(p2)\n}\n\n\n\n\n\nCorrelación de Wendland generalizada con soporte beta = 1. Izquierda: efecto de la suavidad kappa (mu en el mínimo válido para d = 2). Derecha: efecto de mu con kappa = 1.\n\n\n\n\nEl semivariograma con pepita \\(\\tau^2=0.2\\), meseta parcial \\(\\sigma^2=1\\) y soporte \\(\\beta=10\\) alcanza la meseta exactamente en \\(h=\\beta\\):\n\n\nCódigo\nhh &lt;- seq(0, 14, length.out = 500)\ndf_v &lt;- do.call(rbind, lapply(0:2, function(k) {\n  data.frame(h = hh, gamma = gw_vario(hh, sigma2 = 1, beta = 10, mu = 1.5 + k,\n                                      kappa = k, tau2 = 0.2),\n             modelo = paste0(\"kappa = \", k))\n}))\nggplot(df_v, aes(h, gamma, colour = modelo)) +\n  geom_line(linewidth = 0.9) +\n  geom_vline(xintercept = 10, linetype = \"dotted\") +\n  geom_hline(yintercept = 1.2, linetype = \"dashed\", colour = \"grey50\") +\n  annotate(\"point\", x = 0, y = 0) +\n  labs(x = \"distancia h\", y = expression(gamma(h)), colour = NULL) +\n  theme_minimal()\n\n\n\n\n\nSemivariogramas de Wendland (kappa = 0, 1, 2; mu mínimo para d = 2) con tau2 = 0.2, sigma2 = 1, beta = 10. La línea punteada marca el soporte.\n\n\n\n\nAlcance práctico frente a soporte. Distancia, como fracción de \\(\\beta\\), en la que la correlación cae a 0.05:\n\n\nCódigo\nalc &lt;- function(mu, kappa) uniroot(function(x) gw_cor(x, mu, kappa) - 0.05, c(1e-6, 1 - 1e-9))$root\ntab &lt;- expand.grid(mu = c(2.5, 3.5, 4, 6, 10), kappa = 0:2)\ntab &lt;- subset(tab, mu &gt;= 1.5 + kappa)   # validez en d = 2\ntab$alcance_practico_sobre_beta &lt;- round(mapply(alc, tab$mu, tab$kappa), 3)\ntab\n\n\n\n\n\n\n\nmu\nkappa\nalcance_practico_sobre_beta\n\n\n\n\n1\n2.5\n0\n0.698\n\n\n2\n3.5\n0\n0.575\n\n\n3\n4.0\n0\n0.527\n\n\n4\n6.0\n0\n0.393\n\n\n5\n10.0\n0\n0.259\n\n\n6\n2.5\n1\n0.702\n\n\n7\n3.5\n1\n0.618\n\n\n8\n4.0\n1\n0.582\n\n\n9\n6.0\n1\n0.471\n\n\n10\n10.0\n1\n0.339\n\n\n12\n3.5\n2\n0.601\n\n\n13\n4.0\n2\n0.573\n\n\n14\n6.0\n2\n0.483\n\n\n15\n10.0\n2\n0.366\n\n\n\n\n\n\nAl crecer \\(\\mu\\), el alcance práctico se aleja del soporte \\(\\beta\\). Por eso \\(\\mu\\) y \\(\\beta\\) se compensan entre sí.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#comparación-con-matérn-nukappa12",
+    "href": "Wendland.html#comparación-con-matérn-nukappa12",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.3 Comparación con Matérn (\\(\\nu=\\kappa+1/2\\))",
+    "text": "12.3 Comparación con Matérn (\\(\\nu=\\kappa+1/2\\))\nAjustamos por mínimos cuadrados el rango de un Matérn con \\(\\nu = 3/2\\) a una Wendland con \\(\\kappa=1\\):\n\n\nCódigo\nhm &lt;- seq(0, 1.5, length.out = 300)\nw &lt;- gw_cor(hm, mu = 4, kappa = 1)\nobj &lt;- function(a) sum((fields::Matern(hm, range = a, smoothness = 1.5) - w)^2)\na_opt &lt;- optimize(obj, c(0.01, 1))$minimum\ndf_m &lt;- rbind(data.frame(h = hm, rho = w, modelo = \"Wendland (kappa=1, mu=4)\"),\n              data.frame(h = hm, rho = fields::Matern(hm, range = a_opt, smoothness = 1.5),\n                         modelo = sprintf(\"Matérn (nu=1.5, rango=%.3f)\", a_opt)))\nggplot(df_m, aes(h, rho, colour = modelo)) + geom_line(linewidth = 0.9) +\n  labs(x = \"h\", y = \"correlación\", colour = NULL) + theme_minimal() +\n  theme(legend.position = \"bottom\")\n\n\n\n\n\nWendland generalizada (kappa = 1, mu = 4, beta = 1) y el Matérn con nu = 3/2 más cercano.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#sec-validez-num",
+    "href": "Wendland.html#sec-validez-num",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.4 Validez: comprobación numérica",
+    "text": "12.4 Validez: comprobación numérica\nCon 400 nodos de una malla regular en \\([0,1]^2\\) calculamos el menor valor propio de la matriz de correlación. La función triangular de Askey (\\(\\kappa=0\\), \\(\\mu=1\\)) es válida en \\(\\mathbb{R}\\) pero no en \\(\\mathbb{R}^2\\). Con \\(\\mu=1.5\\) sí es válida:\n\n\nCódigo\nmalla &lt;- as.matrix(expand.grid(seq(0, 1, length.out = 20), seq(0, 1, length.out = 20)))\nD &lt;- fields::rdist(malla)\nmin_eig &lt;- function(M) min(eigen(M, symmetric = TRUE, only.values = TRUE)$values)\nres &lt;- expand.grid(beta = c(0.2, 0.3, 0.5), mu = c(1, 1.5))\nres$min_valor_propio &lt;- mapply(function(b, m) min_eig(gw_cor(D / b, m, 0)), res$beta, res$mu)\nres$valida_en_R2 &lt;- res$mu &gt;= 1.5\nres\n\n\n\n\n\n\nbeta\nmu\nmin_valor_propio\nvalida_en_R2\n\n\n\n\n0.2\n1.0\n-0.2181749\nFALSE\n\n\n0.3\n1.0\n-0.4410450\nFALSE\n\n\n0.5\n1.0\n-0.5412275\nFALSE\n\n\n0.2\n1.5\n0.1045834\nTRUE\n\n\n0.3\n1.5\n0.0879114\nTRUE\n\n\n0.5\n1.5\n0.0515005\nTRUE\n\n\n\n\n\n\nValores propios negativos implican que existe una combinación lineal \\(\\sum a_i Z(\\mathbf{s}_i)\\) con “varianza” negativa. Por tanto, ni \\(\\varphi\\) es covarianza ni \\(1-\\varphi\\) es semivariograma en \\(\\mathbb{R}^2\\), como dice la proposición de la sección anterior.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#dispersión-y-costo-computacional",
+    "href": "Wendland.html#dispersión-y-costo-computacional",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.5 Dispersión y costo computacional",
+    "text": "12.5 Dispersión y costo computacional\n\n\nCódigo\n# Matriz de covarianza dispersa de Wendland con spam\ncov_gw_spam &lt;- function(x, sigma2, beta, mu, kappa, tau2 = 0) {\n  S &lt;- spam::nearest.dist(x, delta = beta, upper = NULL)   # solo pares con h &lt; beta\n  S@entries &lt;- sigma2 * gw_cor(S@entries / beta, mu, kappa)\n  S + spam::diag.spam(sigma2 + tau2, nrow(x)) - spam::diag.spam(diag(S))\n}\n\nn &lt;- 3000\nxg &lt;- cbind(runif(n), runif(n))\nS_disp &lt;- cov_gw_spam(xg, sigma2 = 1, beta = 0.05, mu = 4, kappa = 1, tau2 = 0.1)\nS_dens &lt;- as.matrix(S_disp)\nstopifnot(all(diag(S_dens) == 1.1))\n\nc(n = n,\n  porcentaje_no_nulos = round(100 * length(S_disp@entries) / n^2, 2),\n  tiempo_chol_denso_s = unname(system.time(chol(S_dens))[\"elapsed\"]),\n  tiempo_chol_disperso_s = unname(system.time(spam::chol(S_disp))[\"elapsed\"]))\n\n\n                     n    porcentaje_no_nulos    tiempo_chol_denso_s \n              3000.000                  0.780                  4.929 \ntiempo_chol_disperso_s \n                 0.014 \n\n\n\n\nCódigo\nord &lt;- order(xg[, 1])[1:400]\nspam::display(S_disp[ord, ord])\n\n\n\n\n\nPatrón de entradas no nulas de la matriz de covarianza (primeras 400 filas y columnas, puntos ordenados por la primera coordenada).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#simulación-de-un-campo-gaussiano",
+    "href": "Wendland.html#simulación-de-un-campo-gaussiano",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.6 Simulación de un campo gaussiano",
+    "text": "12.6 Simulación de un campo gaussiano\nSimulamos \\(n=1000\\) sitios en \\([0,1]^2\\) con media \\(m=5\\), \\(\\sigma^2=1\\), \\(\\beta=0.15\\), \\(\\kappa=1\\), \\(\\mu=4\\) (válido en \\(d=2\\), pues \\(4\\ge 2.5\\)) y pepita \\(\\tau^2=0.1\\), usando la factorización de Cholesky dispersa de spam::rmvnorm.spam():\n\n\nCódigo\nn &lt;- 1000\nx &lt;- cbind(runif(n), runif(n))\nverd &lt;- list(m = 5, sigma2 = 1, beta = 0.15, mu = 4, kappa = 1, tau2 = 0.1)\nSig &lt;- cov_gw_spam(x, verd$sigma2, verd$beta, verd$mu, verd$kappa, verd$tau2)\nz &lt;- as.vector(verd$m + spam::rmvnorm.spam(1, Sigma = Sig))\ndatos &lt;- data.frame(x = x[, 1], y = x[, 2], z = z)\n\nggplot(datos, aes(x, y, colour = z)) + geom_point(size = 1.6) +\n  scale_colour_viridis_c() + coord_equal() + theme_minimal()\n\n\n\n\n\nCampo simulado con covarianza de Wendland generalizada.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#semivariograma-empírico-y-ajuste-por-mínimos-cuadrados-ponderados",
+    "href": "Wendland.html#semivariograma-empírico-y-ajuste-por-mínimos-cuadrados-ponderados",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.7 Semivariograma empírico y ajuste por mínimos cuadrados ponderados",
+    "text": "12.7 Semivariograma empírico y ajuste por mínimos cuadrados ponderados\ngstat calcula el semivariograma empírico, pero no trae el modelo de Wendland entre sus vgm(). Por eso lo ajustamos con optim(), usando los pesos de Cressie, \\(N_j/\\gamma(h_j;\\boldsymbol\\theta)^2\\). Fijamos \\(\\kappa=1\\) y \\(\\mu=4\\):\n\n\nCódigo\nve &lt;- gstat::variogram(z ~ 1, locations = ~ x + y, data = datos, cutoff = 0.4, width = 0.02)\n\nwls &lt;- function(lpar, ve, mu, kappa) {\n  p &lt;- exp(lpar)  # (sigma2, beta, tau2) &gt; 0\n  g &lt;- gw_vario(ve$dist, p[1], p[2], mu, kappa, p[3])\n  sum(ve$np * ((ve$gamma - g) / g)^2)\n}\naj_wls &lt;- optim(log(c(var(z), 0.2, 0.05)), wls, ve = ve, mu = 4, kappa = 1)\npar_wls &lt;- setNames(exp(aj_wls$par), c(\"sigma2\", \"beta\", \"tau2\"))\nround(par_wls, 4)\n\n\nsigma2   beta   tau2 \n0.9054 0.1363 0.0944 \n\n\nCódigo\nhv &lt;- seq(0.001, 0.4, length.out = 300)\nggplot(ve, aes(dist, gamma)) + geom_point() +\n  geom_line(data = data.frame(dist = hv, gamma = gw_vario(hv, par_wls[1], par_wls[2], 4, 1, par_wls[3])),\n            colour = \"steelblue\", linewidth = 1) +\n  geom_line(data = data.frame(dist = hv, gamma = gw_vario(hv, verd$sigma2, verd$beta, 4, 1, verd$tau2)),\n            colour = \"firebrick\", linetype = \"dashed\") +\n  labs(x = \"distancia\", y = expression(hat(gamma)(h))) + theme_minimal()\n\n\n\n\n\nSemivariograma empírico (puntos), modelo ajustado (línea continua) y verdadero (línea discontinua).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#máxima-verosimilitud-con-matrices-dispersas",
+    "href": "Wendland.html#máxima-verosimilitud-con-matrices-dispersas",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.8 Máxima verosimilitud con matrices dispersas",
+    "text": "12.8 Máxima verosimilitud con matrices dispersas\nLa log-verosimilitud gaussiana, perfilando la media por mínimos cuadrados generalizados, es \\[\\ell(\\boldsymbol\\theta) = -\\tfrac12\\Big[\\log|\\boldsymbol\\Sigma_{\\boldsymbol\\theta}| + (\\mathbf z-\\hat m\\mathbf 1)^\\top\\boldsymbol\\Sigma_{\\boldsymbol\\theta}^{-1}(\\mathbf z-\\hat m\\mathbf 1) + n\\log 2\\pi\\Big],\\] con \\(\\hat m = (\\mathbf 1^\\top\\boldsymbol\\Sigma^{-1}\\mathbf z)/(\\mathbf 1^\\top\\boldsymbol\\Sigma^{-1}\\mathbf 1)\\). Con spam el Cholesky es disperso y \\(\\log|\\boldsymbol\\Sigma| = 2\\log|\\mathbf R|\\):\n\n\nCódigo\nnll_gw &lt;- function(lpar, x, z, mu, kappa) {\n  p &lt;- exp(lpar)  # sigma2, beta, tau2\n  S &lt;- cov_gw_spam(x, p[1], p[2], mu, kappa, p[3])\n  R &lt;- tryCatch(spam::chol(S), error = function(e) NULL)\n  if (is.null(R)) return(1e10)\n  sol &lt;- function(b) backsolve(R, forwardsolve(R, b))\n  one &lt;- rep(1, length(z))\n  Si1 &lt;- sol(one); Siz &lt;- sol(z)\n  m_hat &lt;- sum(Siz) / sum(Si1)\n  e &lt;- z - m_hat\n  q &lt;- sum(e * sol(e))\n  logdet &lt;- 2 * as.numeric(determinant(R)$modulus)\n  0.5 * (logdet + q + length(z) * log(2 * pi))\n}\n\n# Verificación con la versión densa en un subconjunto pequeño\nidx &lt;- 1:200\nlp0 &lt;- log(c(1, 0.15, 0.1))\nS0 &lt;- as.matrix(cov_gw_spam(x[idx, ], 1, 0.15, 4, 1, 0.1))\none &lt;- rep(1, 200); Si &lt;- solve(S0)\nm0 &lt;- sum(Si %*% z[idx]) / sum(Si); e0 &lt;- z[idx] - m0\nnll_denso &lt;- 0.5 * (determinant(S0)$modulus + sum(e0 * (Si %*% e0)) + 200 * log(2 * pi))\nc(disperso = nll_gw(lp0, x[idx, ], z[idx], 4, 1), denso = as.numeric(nll_denso))\n\n\ndisperso    denso \n268.8055 268.8055 \n\n\nCódigo\nt_mle &lt;- system.time(\n  aj_ml &lt;- optim(log(par_wls), nll_gw, x = x, z = z, mu = 4, kappa = 1,\n                 control = list(maxit = 500))\n)\npar_ml &lt;- setNames(exp(aj_ml$par), c(\"sigma2\", \"beta\", \"tau2\"))\nrbind(verdadero = c(sigma2 = verd$sigma2, beta = verd$beta, tau2 = verd$tau2),\n      MCP = par_wls, MV = par_ml) |&gt; round(4)\n\n\n          sigma2   beta   tau2\nverdadero 1.0000 0.1500 0.1000\nMCP       0.9054 0.1363 0.0944\nMV        0.9526 0.1454 0.1000\n\n\nCódigo\ncat(\"Tiempo de la optimización por MV:\", round(t_mle[\"elapsed\"], 1), \"s\\n\")\n\n\nTiempo de la optimización por MV: 1.7 s",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#sec-cresta",
+    "href": "Wendland.html#sec-cresta",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.9 Cresta de la verosimilitud: el parámetro microergódico",
+    "text": "12.9 Cresta de la verosimilitud: el parámetro microergódico\nFijando \\(\\tau^2\\) en su estimación, evaluamos la log-verosimilitud en una malla de \\((\\sigma^2,\\beta)\\). La curva \\(\\sigma^2/\\beta^{3} = \\hat\\sigma^2/\\hat\\beta^{3}\\) (con \\(2\\kappa+1=3\\)) marca la dirección de la cresta:\n\n\nCódigo\ns2_g &lt;- seq(0.4, 2.5, length.out = 22)\nb_g  &lt;- seq(0.08, 0.30, length.out = 22)\nmalla_ml &lt;- expand.grid(sigma2 = s2_g, beta = b_g)\nmalla_ml$loglik &lt;- -mapply(function(s2, b) nll_gw(log(c(s2, b, par_ml[\"tau2\"])), x, z, 4, 1),\n                           malla_ml$sigma2, malla_ml$beta)\nmalla_ml$rel &lt;- pmax(malla_ml$loglik - max(malla_ml$loglik), -30)\nmicro &lt;- par_ml[\"sigma2\"] / par_ml[\"beta\"]^3\ncurva &lt;- data.frame(beta = b_g, sigma2 = micro * b_g^3)\ncurva &lt;- subset(curva, sigma2 &gt;= min(s2_g) & sigma2 &lt;= max(s2_g))\n\nggplot(malla_ml, aes(beta, sigma2)) +\n  geom_raster(aes(fill = rel), interpolate = TRUE) +\n  geom_contour(aes(z = rel), breaks = c(-2, -5, -10), colour = \"grey20\") +\n  geom_line(data = curva, colour = \"white\", linewidth = 1) +\n  annotate(\"point\", x = par_ml[\"beta\"], y = par_ml[\"sigma2\"], colour = \"red\", size = 2) +\n  scale_fill_viridis_c(name = \"logL rel.\") +\n  labs(x = expression(beta), y = expression(sigma^2)) + theme_minimal()\n\n\n\n\n\nLog-verosimilitud perfil (relativa al máximo de la malla) en (sigma2, beta). La línea blanca es la curva de parámetro microergódico constante.\n\n\n\n\nLos contornos se alargan a lo largo de la curva \\(\\sigma^2\\propto\\beta^{2\\kappa+1}\\). Combinaciones de \\((\\sigma^2,\\beta)\\) muy distintas tienen verosimilitudes parecidas. La cantidad bien determinada es el parámetro microergódico:\n\n\nCódigo\nc(verdadero = verd$sigma2 / verd$beta^3,\n  MCP = unname(par_wls[\"sigma2\"] / par_wls[\"beta\"]^3),\n  MV = unname(par_ml[\"sigma2\"] / par_ml[\"beta\"]^3)) |&gt; round(1)\n\n\nverdadero       MCP        MV \n    296.3     357.4     309.8",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#kriging-ordinario-con-matrices-dispersas",
+    "href": "Wendland.html#kriging-ordinario-con-matrices-dispersas",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.10 Kriging ordinario con matrices dispersas",
+    "text": "12.10 Kriging ordinario con matrices dispersas\nEl predictor es \\(\\hat Z(\\mathbf s_0) = \\hat m + \\mathbf c_0^\\top\\boldsymbol\\Sigma^{-1}(\\mathbf z-\\hat m\\mathbf 1)\\). El vector \\(\\mathbf c_0\\) también es disperso, porque solo los datos con \\(\\|\\mathbf s_0-\\mathbf s_i\\|&lt;\\beta\\) aportan.\n\n\nCódigo\nkrige_gw &lt;- function(x, z, x0, sigma2, beta, mu, kappa, tau2) {\n  S &lt;- cov_gw_spam(x, sigma2, beta, mu, kappa, tau2)\n  R &lt;- spam::chol(S)\n  sol &lt;- function(b) backsolve(R, forwardsolve(R, b))\n  one &lt;- rep(1, length(z))\n  m_hat &lt;- sum(sol(z)) / sum(sol(one))\n  C0 &lt;- spam::nearest.dist(x0, x, delta = beta, upper = NULL)\n  C0@entries &lt;- sigma2 * gw_cor(C0@entries / beta, mu, kappa)\n  as.vector(m_hat + C0 %*% sol(z - m_hat))\n}\ng0 &lt;- as.matrix(expand.grid(x = seq(0, 1, length.out = 100), y = seq(0, 1, length.out = 100)))\npred &lt;- krige_gw(x, z, g0, par_ml[\"sigma2\"], par_ml[\"beta\"], 4, 1, par_ml[\"tau2\"])\nggplot(data.frame(g0, pred = pred), aes(x, y, fill = pred)) + geom_raster() +\n  scale_fill_viridis_c(name = \"predicción\") + coord_equal() + theme_minimal()\n\n\n\n\n\nPredicción kriging con el modelo de Wendland estimado por máxima verosimilitud.\n\n\n\n\nCon fields se obtiene lo mismo para la Wendland original. wendland.cov toma la dimensión de los datos, así que en 2D con k = 1 usa \\(\\mu=3\\):\n\n\nCódigo\naj_f &lt;- fields::mKrig(x, z, cov.function = \"wendland.cov\",\n                      cov.args = list(aRange = 0.15, k = 1),\n                      lambda = 0.1, m = 1)  # lambda = tau2 / sigma2; m = 1: media constante\npred_f &lt;- predict(aj_f, xnew = g0)\ncor(pred, pred_f)\n\n\n          [,1]\n[1,] 0.9964128",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#el-wendland-como-taper-de-covarianza",
+    "href": "Wendland.html#el-wendland-como-taper-de-covarianza",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.11 El Wendland como taper de covarianza",
+    "text": "12.11 El Wendland como taper de covarianza\nMultiplicamos un Matérn (\\(\\nu=1\\), rango 0.1) por un Wendland (\\(k=1\\), soporte 0.3). El producto sigue siendo una covarianza válida (producto de Schur) y produce una matriz dispersa:\n\n\nCódigo\nht &lt;- seq(0, 0.5, length.out = 400)\nmat &lt;- fields::Matern(ht, range = 0.1, smoothness = 1)\ntap &lt;- fields::Wendland(ht, aRange = 0.3, dimension = 2, k = 1)\ndf_t &lt;- rbind(data.frame(h = ht, valor = mat, curva = \"Matérn\"),\n              data.frame(h = ht, valor = tap, curva = \"Taper Wendland\"),\n              data.frame(h = ht, valor = mat * tap, curva = \"Matérn x Wendland\"))\nggplot(df_t, aes(h, valor, colour = curva)) + geom_line(linewidth = 0.9) +\n  labs(x = \"h\", y = \"correlación\", colour = NULL) + theme_minimal() +\n  theme(legend.position = \"bottom\")\n\n\n\n\n\nMatérn original, taper de Wendland y covarianza afilada (producto).\n\n\n\n\nCódigo\nCt &lt;- fields::stationary.taper.cov(xg, Covariance = \"Matern\", smoothness = 1, aRange = 0.1,\n                                   Taper = \"Wendland\",\n                                   Taper.args = list(k = 1, dimension = 2, aRange = 0.3))\nc(clase = class(Ct), porcentaje_no_nulos = round(100 * length(Ct@entries) / nrow(xg)^2, 2))\n\n\n              clase porcentaje_no_nulos \n             \"spam\"             \"21.43\" \n\n\nPara que la estimación y la predicción con taper conserven buenas propiedades, el taper debe ser más suave que la covarianza que se afila (Furrer, Genton y Nychka, 2006). Con Matérn \\(\\nu\\), se pide un Wendland con \\(\\kappa&gt;\\nu-1/2\\).",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Wendland.html#otros-paquetes",
+    "href": "Wendland.html#otros-paquetes",
+    "title": "5  El modelo de covarianza de Wendland",
+    "section": "12.12 Otros paquetes",
+    "text": "12.12 Otros paquetes\nGeoModels (Bevilacqua y Morales-Oñate) implementa la Wendland generalizada como corrmodel = \"GenWend\", con parámetros smooth (\\(\\kappa\\)), power2 (\\(\\mu\\)) y scale (soporte \\(\\beta\\)), los casos Wend0, Wend1 y Wend2, y la versión reescalada GenWend_Matern. Permite matrices dispersas (sparse = TRUE) y verosimilitud compuesta. Ejemplo, no ejecutado al preparar estas notas:\n\n\nCódigo\nlibrary(GeoModels)\n# Correlación y semivariograma\nGeoCorrFct(x = seq(0, 0.3, length.out = 100), corrmodel = \"GenWend\",\n           param = list(sill = 1, nugget = 0, scale = 0.15, smooth = 1, power2 = 4),\n           covariance = TRUE, variogram = TRUE)\n# Ajuste por máxima verosimilitud con kappa y mu fijos\nfit &lt;- GeoFit(data = z, coordx = x, corrmodel = \"GenWend\",\n              likelihood = \"Full\", type = \"Standard\", sparse = TRUE,\n              start = list(mean = 5, sill = 1, scale = 0.15, nugget = 0.1),\n              fixed = list(smooth = 1, power2 = 4))\nfit\n\n\nRandomFields fue retirado de CRAN, pero puede estar instalado desde versiones anteriores. Su modelo RMgengneiting(kappa, mu) usa un \\(\\mu\\) desplazado respecto al de Bevilacqua et al. (2019): \\(\\mu_{\\text{GW}} = \\mu_{\\text{RF}} + \\kappa + 1/2\\). Lo verificamos si el paquete está disponible:\n\n\nCódigo\nif (requireNamespace(\"RandomFields\", quietly = TRUE)) {\n  suppressMessages(library(RandomFields))\n  RFoptions(install = \"no\")\n  rr &lt;- seq(0, 1.1, by = 0.05)\n  sapply(0:3, function(k) max(abs(RFcov(RMgengneiting(kappa = k, mu = 1), rr) -\n                                    gw_cor(rr, 1 + k + 0.5, k))))\n} else {\n  \"RandomFields no está instalado.\"\n}\n\n\n[1] \"RandomFields no está instalado.\"",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>El modelo de covarianza de Wendland</span>"
+    ]
+  },
+  {
+    "objectID": "Covarianzas-espacio-temporales.html",
+    "href": "Covarianzas-espacio-temporales.html",
+    "title": "6  Modelos de covarianza espacio-temporales",
+    "section": "",
+    "text": "6.1 Modelos separables y no separables: funciones y gráficos.\nPaquetes y tema gráfico\nlibrary(ggplot2)\nlibrary(plotly)\nlibrary(akima)    # interp(): interpolación sobre una grilla regular\n\ntheme_set(\n  theme_minimal(base_size = 12) +\n    theme(plot.title = element_text(face = \"bold\"),\n          panel.grid.minor = element_blank(),\n          strip.text = element_text(face = \"bold\"))\n)\n\nset.seed(2026)",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Modelos de covarianza espacio-temporales</span>"
+    ]
+  },
+  {
+    "objectID": "Covarianzas-espacio-temporales.html#convenciones",
+    "href": "Covarianzas-espacio-temporales.html#convenciones",
+    "title": "6  Modelos de covarianza espacio-temporales",
+    "section": "6.2 Convenciones",
+    "text": "6.2 Convenciones\nUn proceso espacio-temporal estacionario tiene función de covarianza \\(C(\\boldsymbol{h},u)\\), donde \\(\\boldsymbol{h}\\) es el rezago espacial (distancia) y \\(u\\) el rezago temporal. En todo el documento:\n\n\n\n\n\n\n\n\nSímbolo\nSignificado\nRestricción\n\n\n\n\n\\(\\sigma\\)\ndesviación estándar, \\(\\sigma^2 = C(\\boldsymbol{0},0)\\)\n\\(\\sigma&gt;0\\)\n\n\n\\(a\\)\nparámetro de escala del tiempo\n\\(a&gt;0\\)\n\n\n\\(b\\)\nparámetro de escala del espacio\n\\(b&gt;0\\)\n\n\n\\(d\\)\ndimensión espacial\n\\(d=2\\) en el caso usual\n\n\n\\(p\\)\nvector de parámetros que se pasa al optimizador\nver cada modelo\n\n\n\n\n\n\n\n\n\nTipParametrización para optimizar\n\n\n\nEn el código, los parámetros entran elevados al cuadrado (por ejemplo p[2]^2). Así cualquier valor real de p produce parámetros positivos y se puede optimizar sin restricciones.",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Modelos de covarianza espacio-temporales</span>"
+    ]
+  },
+  {
+    "objectID": "Covarianzas-espacio-temporales.html#covarianzas-separables",
+    "href": "Covarianzas-espacio-temporales.html#covarianzas-separables",
+    "title": "6  Modelos de covarianza espacio-temporales",
+    "section": "6.3 Covarianzas separables",
+    "text": "6.3 Covarianzas separables\nSean \\(C_s(\\boldsymbol{s}_i,\\boldsymbol{s}_j\\mid\\Theta_1)\\) una función definida positiva en \\(\\mathbb{R}^d\\) y \\(C_t(t,t'\\mid\\Theta_2)\\) una función definida positiva en \\(\\mathbb{R}\\). Con \\(\\Theta=(\\Theta_1,\\Theta_2)\\), la covarianza espacio-temporal es separable en cualquiera de estos dos casos:\n1. Suma de un componente puramente espacial y uno puramente temporal:\n\\[C^0(\\boldsymbol{s}_i,\\boldsymbol{s}_j;t,t'\\mid\\Theta)=C_s(\\boldsymbol{s}_i,\\boldsymbol{s}_j\\mid\\Theta_1)+C_t(t,t'\\mid\\Theta_2)\\]\n2. Producto de un componente puramente espacial y uno puramente temporal:\n\\[C^0(\\boldsymbol{s}_i,\\boldsymbol{s}_j;t,t'\\mid\\Theta)=C_s(\\boldsymbol{s}_i,\\boldsymbol{s}_j\\mid\\Theta_1)\\,C_t(t,t'\\mid\\Theta_2)\\]\n\n6.3.1 Los dos modelos separables más comunes, \\(p=(\\sigma,a,b)\\)\n\\[\\text{Exponencial:}\\quad C(h,u)=\\sigma^2\\exp\\!\\left(-a^2u-b^2h\\right)\\]\n\n\nCódigo\nExponencial &lt;- function(h, u, p) p[1]^2 * exp(-p[2]^2 * abs(u)   - p[3]^2 * h)\n\n\n\\[\\text{Gaussiano:}\\quad C(h,u)=\\sigma^2\\exp\\!\\left(-a^2u^2-b^2h^2\\right)\\]\n\n\nCódigo\nGaussiano   &lt;- function(h, u, p) p[1]^2 * exp(-p[2]^2 * u^2      - p[3]^2 * h^2)\n\n\n\n\n\n\n\n\nNota\n\n\n\nEstas funciones usan el vector p en lugar de variables globales (sigma, a, b), de modo que se pueden pasar directamente a optim().",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Modelos de covarianza espacio-temporales</span>"
+    ]
+  },
+  {
+    "objectID": "Covarianzas-espacio-temporales.html#covarianzas-no-separables",
+    "href": "Covarianzas-espacio-temporales.html#covarianzas-no-separables",
+    "title": "6  Modelos de covarianza espacio-temporales",
+    "section": "6.4 Covarianzas no separables",
+    "text": "6.4 Covarianzas no separables\n\n6.4.1 Método espectral de Cressie y Huang (1999)\nCon este método se construyen familias paramétricas de covarianzas estacionarias a partir de transformadas inversas de Fourier de densidades espectrales. El procedimiento no impone separabilidad, aunque algunos modelos separables aparecen como casos particulares.\nSea \\(g(\\boldsymbol{w},\\tau)\\) una función que se puede escribir como transformada escalar de Fourier en \\(u\\):\n\\[g(\\boldsymbol{w},\\tau)=(2\\pi)^{-1}\\int e^{-iu\\tau}\\,h(\\boldsymbol{w},u)\\,du,\\] and \\[h(\\boldsymbol{w},u)=(2\\pi)^{-d}\\int e^{-i\\boldsymbol{h}'\\boldsymbol{w}}\\,C(\\boldsymbol{h},u)\\,d\\boldsymbol{h}\\]\ny su inversa\n\\[h(\\boldsymbol{w},u)=\\int e^{i\\tau u}\\,g(\\boldsymbol{w},\\tau)\\,d\\tau,\n\\qquad\nC(\\boldsymbol{h},u)=\\int e^{i\\boldsymbol{h}'\\boldsymbol{w}}\\,h(\\boldsymbol{w},u)\\,d\\boldsymbol{w}.\\]\nEntonces la construcción de \\(C(\\boldsymbol{h},u)\\) depende de la elección de \\(h(\\boldsymbol{w},u)\\). Si se escribe como producto\n\\[h(\\boldsymbol{w},u)=k(\\boldsymbol{w})\\,\\rho(\\boldsymbol{w},u),\\]\ndonde \\(k(\\boldsymbol{w})\\) es la densidad espectral de un proceso espacial puro y \\(\\rho(\\boldsymbol{w},u)\\) es una autocorrelación temporal para cada \\(\\boldsymbol{w}\\in\\mathbb{R}^d\\), con las condiciones:\n\n\\(\\rho(\\boldsymbol{w},\\cdot)\\) es continua para todo \\(\\boldsymbol{w}\\), con \\(\\int\\rho(\\boldsymbol{w},u)\\,du&lt;\\infty\\), y \\(k(\\boldsymbol{w})&gt;0\\).\n\\(\\int k(\\boldsymbol{w})\\,d\\boldsymbol{w}&lt;\\infty\\).\n\nse obtiene la fórmula general\n\\[C(\\boldsymbol{h},u)=\\int e^{i\\boldsymbol{h}'\\boldsymbol{w}}\\,k(\\boldsymbol{w})\\,\\rho(\\boldsymbol{w},u)\\,d\\boldsymbol{w}.\\]\nEsta metodología requiere pares de transformadas de Fourier con forma cerrada.\n\n6.4.1.1 Familias de Cressie y Huang\nPara \\(d\\) general, con \\(p=(\\sigma,a,b)\\):\n\n\nCódigo\nCH_1 &lt;- function(h, u, p, d = 2) {\n  s &lt;- p[2]^2 * u^2 + 1\n  p[1]^2 / s^(d / 2) * exp(-(p[3]^2 * h^2) / s)\n}\nCH_2 &lt;- function(h, u, p, d = 2) {\n  s &lt;- p[2] * abs(u) + 1\n  p[1]^2 / s^(d / 2) * exp(-(p[3]^2 * h^2) / s)\n}\nCH_3 &lt;- function(h, u, p, d = 2) {\n  s &lt;- p[2]^2 * u^2 + 1\n  p[1]^2 * s / (s^2 + p[3]^2 * h^2)^((d + 1) / 2)\n}\nCH_4 &lt;- function(h, u, p, d = 2) {\n  s &lt;- p[2] * abs(u) + 1\n  p[1]^2 * s / (s^2 + p[3]^2 * h^2)^((d + 1) / 2)\n}\n\n\nEl caso más habitual es \\(d=2\\) (superficie con altitud constante, solo dos coordenadas planas), que es el valor por defecto en las funciones.\n\n\n\n6.4.2 Composición de funciones monótonas: Gneiting (2002)\nGneiting propone una clase de covarianzas para procesos espacio-tiempo que, a diferencia de la de Cressie y Huang, no depende de la existencia de la transformada de Fourier.\n\n\n\n\n\n\nNotaTeorema (Gneiting, 2002)\n\n\n\nSea \\(\\varphi(r)\\), \\(r\\ge0\\), una función completamente monótona, y sea \\(\\psi(r)\\) una función positiva con derivada completamente monótona. Entonces, para \\((\\boldsymbol{h},u)\\in\\mathbb{R}^d\\times\\mathbb{R}\\),\n\\[C(\\boldsymbol{h},u)=\\frac{\\sigma^2}{\\psi(u^2)^{d/2}}\\;\\varphi\\!\\left(\\frac{\\|\\boldsymbol{h}\\|^2}{\\psi(u^2)}\\right)\\]\nes una función de covarianza espacio-temporal válida.\n\n\n(En este documento \\(\\varphi\\) es la función exterior, phi en el código, y \\(\\psi\\) la que aparece en el denominador, psi.)\n\n\nCódigo\n# Funciones completamente monótonas (phi)\nphi1 &lt;- function(r, c, gama, v) v * exp(-c * r^gama)                         # c&gt;0, 0&lt;gama&lt;=1, v=1\nphi2 &lt;- function(r, c, gama, v) {                                            # c&gt;0, v&gt;0 (tipo Matérn)\n  x &lt;- c * r^0.5\n  ifelse(x == 0, 1, (2^(v - 1) * gamma(v))^(-1) * x^v * besselK(x, v))\n}\nphi3 &lt;- function(r, c, gama, v) (1 + c * r^gama)^(-v)                        # c&gt;0, 0&lt;gama&lt;=1, v&gt;0\nphi4 &lt;- function(r, c, gama, v) gama * 2^v * (exp(c * r^0.5) + exp(-c * r^0.5))^(-v)  # c&gt;0, v&gt;0, gama=1\n\n# Funciones positivas con derivada completamente monótona (psi)\npsi1 &lt;- function(r, a, alpha, beta) (a * r^alpha + 1)^beta                   # a&gt;0, 0&lt;alpha&lt;=1, 0&lt;=beta&lt;=1\npsi2 &lt;- function(r, a, alpha, beta) log(a * r^alpha + beta) / log(beta)      # a&gt;0, beta&gt;1, 0&lt;alpha&lt;=1\npsi3 &lt;- function(r, a, alpha, beta) (a * r^alpha + beta) / (beta * (a * r^alpha + 1))  # a&gt;0, 0&lt;beta&lt;=1, 0&lt;alpha&lt;=1\n\n# Composición general (cualquier d); para d = 2 el exponente es 1\nGneiting &lt;- function(h, u, sigma, d = 2, a, alpha, beta, c, gama, v, psi, phi) {\n  s &lt;- psi(abs(u)^2, a, alpha, beta)\n  sigma^2 / s^(d / 2) * phi(h^2 / s, c, gama, v)\n}\n\n\n\n6.4.2.1 Formas paramétricas para optimizar\nGneiting 1 (exponencial en el espacio), con \\(d=2\\) y \\(p=(\\sigma,a,\\alpha,\\beta,\\gamma,c)\\), donde \\(s(u)=a|u|^{2\\alpha}+1\\):\n\\[C(h,u)=\\frac{\\sigma^2}{s(u)^{\\beta}}\\exp\\!\\left(-\\frac{c\\,h^{2\\gamma}}{s(u)^{\\beta\\gamma}}\\right)\\]\n\n\nCódigo\n# p = (sigma, a, alpha, beta, gamma, c);  a&gt;0, 0&lt;alpha&lt;=1, 0&lt;=beta&lt;=1, 0&lt;gamma&lt;=1, c&gt;0\nGneiting1 &lt;- function(h, u, p) {\n  s &lt;- p[2] * abs(u)^(2 * p[3]) + 1\n  p[1]^2 / s^p[4] * exp(-p[6] * h^(2 * p[5]) / s^(p[4] * p[5]))\n}\n\n\nGneiting 2 (Matérn en el espacio). En este ejemplo se usa la covarianza de Matérn como función completamente monótona,\n\\[\\varphi(r)=\\frac{1}{2^{\\nu-1}\\Gamma(\\nu)}\\left(c\\,r^{1/2}\\right)^{\\nu}\\mathcal{K}_{\\nu}\\!\\left(c\\,r^{1/2}\\right),\n\\qquad\n\\psi(r)=\\left(a\\,r^{\\alpha}+1\\right)^{\\beta},\\]\ndonde \\(\\mathcal{K}_\\nu\\) es la función de Bessel modificada de segunda clase de orden \\(\\nu\\). La familia paramétrica generada es, con \\(s(u)=a|u|^{2\\alpha}+1\\) y \\(p=(\\sigma,a,\\alpha,\\delta,\\beta,c,\\nu)\\):\n\\[C(h,u)=\\frac{\\sigma^2}{2^{\\nu-1}\\,\\Gamma(\\nu)\\;s(u)^{\\,\\delta+\\beta d/2}}\n\\left(\\frac{c\\,h}{s(u)^{\\beta/2}}\\right)^{\\!\\nu}\nK_{\\nu}\\!\\left(\\frac{c\\,h}{s(u)^{\\beta/2}}\\right)\\]\nválida para \\((\\boldsymbol{h},u)\\in\\mathbb{R}^d\\times\\mathbb{R}\\), con\n\n\n\n\n\n\n\n\nParámetro\nPapel\nRestricción\n\n\n\n\np[1] \\(=\\sigma\\)\ndesviación estándar\n\\(\\sigma&gt;0\\)\n\n\np[2] \\(=a\\)\nparámetro de escala del tiempo\n\\(a&gt;0\\)\n\n\np[3] \\(=\\alpha\\)\nsuavidad del tiempo\n\\(0&lt;\\alpha\\le1\\)\n\n\np[4] \\(=\\delta\\)\nparámetro adicional de decaimiento\n\\(\\delta\\ge0\\)\n\n\np[5] \\(=\\beta\\)\ninteracción espacio-tiempo (\\(\\beta=0\\) da un modelo separable)\n\\(0\\le\\beta\\le1\\)\n\n\np[6] \\(=c\\)\nparámetro de escala del espacio\n\\(c&gt;0\\)\n\n\np[7] \\(=\\nu\\)\nsuavidad del espacio\n\\(\\nu&gt;0\\)\n\n\n\n\n\nCódigo\nGneiting2 &lt;- function(h, u, p, d = 2) {\n  sigma &lt;- p[1]; a &lt;- p[2]; alpha &lt;- p[3]; delta &lt;- p[4]\n  beta  &lt;- p[5]; cc &lt;- p[6]; nu &lt;- p[7]\n\n  s &lt;- a * abs(u)^(2 * alpha) + 1          # s(u)\n  x &lt;- cc * h / s^(beta / 2)               # argumento de Matérn\n  matern &lt;- ifelse(x == 0, 1,              # límite cuando x -&gt; 0 es 1\n                   x^nu * besselK(x, nu) / (2^(nu - 1) * gamma(nu)))\n\n  sigma^2 * matern / s^(delta + beta * d / 2)\n}\n\n\nVerificación. Con \\(\\delta=0\\) debe coincidir con la composición general del teorema usando psi1 y phi2:\n\n\nCódigo\nhh &lt;- seq(0, 3, length.out = 25)\nuu &lt;- 0.7\npp &lt;- c(1, 1, 0.5, 0, 0.7, 1, 1.5)     # sigma, a, alpha, delta, beta, c, nu\n\nc1 &lt;- Gneiting2(hh, uu, pp)\nc2 &lt;- Gneiting(hh, uu, sigma = 1, d = 2, a = 1, alpha = 0.5, beta = 0.7,\n               c = 1, gama = 1, v = 1.5, psi = psi1, phi = phi2)\nall.equal(c1, c2)     # debe dar TRUE\n\n\n[1] TRUE\n\n\n\n\n\n6.4.3 Otras familias válidas\nExisten otras metodologías para construir familias no separables, en general a partir de funciones válidas en el espacio y en el tiempo.\n\n6.4.3.1 Suma-producto (De Iaco et al., 2002)\n\\[C_{s,t}(\\boldsymbol{h},u)=a\\,C_s(\\boldsymbol{h}\\mid\\Theta_s)\\,C_t(u\\mid\\Theta_t)+b\\,C_s(\\boldsymbol{h}\\mid\\Theta_s)+c\\,C_t(u\\mid\\Theta_t)\\]\ncon \\(a,b,c\\ge0\\) y \\(C_s\\), \\(C_t\\) covarianzas válidas en \\(\\mathbb{R}^d\\) y \\(\\mathbb{R}\\).\n\n\n6.4.3.2 Integral del producto (De Iaco et al., 2002)\n\n\n\n\n\n\nNotaTeorema\n\n\n\nSea \\(\\mu\\) una medida finita no negativa sobre un conjunto no vacío \\(\\Theta\\). Sean \\(C_s(\\boldsymbol{h},\\Theta_s)\\) y \\(C_t(u,\\Theta_t)\\) covarianzas válidas en \\(\\mathbb{R}^d\\) y \\(\\mathbb{R}\\), con \\(C_s C_t\\) integrable respecto de \\(\\mu\\) sobre \\(\\Theta=(\\Theta_s,\\Theta_t)\\). Entonces\n\\[C(\\boldsymbol{h},u)=\\int C_s(\\boldsymbol{h},\\Theta_s)\\,C_t(u,\\Theta_t)\\,d\\mu(\\Theta),\\qquad(\\boldsymbol{h},u)\\in\\mathbb{R}^d\\times\\mathbb{R}\\]\nes una covarianza válida en \\(\\mathbb{R}^d\\times\\mathbb{R}\\).\n\n\nCon medida gamma. Si \\(\\mu\\) es una medida gamma y las covarianzas espacial y temporal son del modelo estable,\n\\[C_s(\\boldsymbol{h})=\\sigma_1^2\\,e^{-(h/a)^{\\alpha}},\\qquad\nC_t(u)=\\sigma_2^2\\,e^{-(u/b)^{\\beta}},\\]\ncon \\(a,b,\\gamma&gt;0\\) y \\(\\alpha,\\beta\\in(0,2]\\), se llega a la familia\n\\[C(\\boldsymbol{h},u)=\\sigma^2\\left(1+\\left(\\frac{\\|\\boldsymbol{h}\\|}{a}\\right)^{\\alpha}+\\left(\\frac{|u|}{b}\\right)^{\\beta}\\right)^{-\\gamma}.\\]\nEn Ma (2003) se muestran otras familias construidas con este teorema.\n\n\nCódigo\n# p = (sigma, a, b, alpha, beta, gamma)\nIaco_Cesare &lt;- function(h, u, p) {\n  p[1]^2 * (1 + (h / p[2])^p[4] + (abs(u) / p[3])^p[5])^(-p[6])\n}\n\n# Suma-producto general (con Cs y Ct válidas definidas por el usuario)\n# IACO_sum_prod &lt;- function(h, u, a0, a1, a2) a0 * Cs_0(h) * Ct_0(u) + a1 * Cs_1(h) + a2 * Ct_2(u)\n\n\n\n\n6.4.3.3 Función de Dagum (Porcu et al., 2007)\nSe obtiene una covarianza espacio-temporal adaptando la función de supervivencia de Dagum:\n\\[\\varphi(r)=\n\\begin{cases}\n1, & r=0,\\\\[4pt]\n1-\\dfrac{1}{\\left(1+\\lambda\\,r^{-\\theta}\\right)^{\\varepsilon}}, & r&gt;0,\n\\end{cases}\\]\ncon \\(\\lambda,\\theta,\\varepsilon&gt;0\\) (\\(\\lambda\\) es parámetro de escala; \\(\\theta\\) y \\(\\varepsilon\\) son de suavizamiento). Con esta función de base radial se consideran dos alternativas:\n\nSeparable (producto tensorial): \\(C_1(\\boldsymbol{h},u)=\\varphi(\\|\\boldsymbol{h}\\|)\\,\\varphi(|u|)\\).\nNo separable (suma convexa): \\(C_2(\\boldsymbol{h},u)=\\vartheta\\,\\varphi(\\|\\boldsymbol{h}\\|)+(1-\\vartheta)\\,\\varphi(|u|)\\), con \\(\\vartheta\\in[0,1]\\).\n\nEs válida siempre que \\(\\theta&lt;\\dfrac{7-\\varepsilon}{1+5\\varepsilon}\\) y \\(\\varepsilon&lt;7\\).\n\n\nCódigo\nDagum &lt;- function(r, lambda, theta, epsilon) {\n  ifelse(r == 0, 1, 1 - 1 / (1 + lambda * r^(-theta))^epsilon)\n}\n\n# p = (lambda_h, theta_h, epsilon_h, lambda_u, theta_u, epsilon_u)\nPorcu_sep &lt;- function(h, u, p) {\n  Dagum(h, p[1], p[2], p[3]) * Dagum(abs(u), p[4], p[5], p[6])\n}\n# p = (lambda_h, theta_h, epsilon_h, lambda_u, theta_u, epsilon_u, vartheta)\nPorcu_Nsep &lt;- function(h, u, p) {\n  p[7] * Dagum(h, p[1], p[2], p[3]) + (1 - p[7]) * Dagum(abs(u), p[4], p[5], p[6])\n}\n\n\nAdemás, Stein (2005) presenta un método para construir covarianzas espacio-temporales no estacionarias a partir de la covarianza de Matérn, y Dagum y Porcu tratan funciones estacionarias y anisotrópicas, con una generalización de las funciones de Gneiting al caso anisotrópico.\n\n\n\n6.4.4 Semivariograma espacio-temporal\nBajo estacionariedad de segundo orden,\n\\[2\\gamma(\\boldsymbol{h},u\\mid\\Theta)=\\operatorname{Var}\\!\\left[Z(\\boldsymbol{s}+\\boldsymbol{h};t+u)-Z(\\boldsymbol{s};t)\\right]\n=2\\left(C(\\boldsymbol{0};0\\mid\\Theta)-C(\\boldsymbol{h};u\\mid\\Theta)\\right),\\]\npara \\(\\boldsymbol{h}\\in\\mathbb{R}^d\\), \\(u\\in\\mathbb{R}\\), con \\(\\sigma^2=C(\\boldsymbol{0};0\\mid\\Theta)\\).",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Modelos de covarianza espacio-temporales</span>"
+    ]
+  },
+  {
+    "objectID": "Covarianzas-espacio-temporales.html#comparación-visual-de-los-modelos",
+    "href": "Covarianzas-espacio-temporales.html#comparación-visual-de-los-modelos",
+    "title": "6  Modelos de covarianza espacio-temporales",
+    "section": "6.5 Comparación visual de los modelos",
+    "text": "6.5 Comparación visual de los modelos\nPara comparar las familias se fija \\(\\sigma=1\\) y parámetros de escala comparables, de modo que \\(C(0,0)=1\\) y los modelos queden en la misma escala.\n\n\nCódigo\nmodelos &lt;- list(\n  \"Exponencial (separable)\"  = list(f = Exponencial,  p = c(1, 1, 1)),\n  \"Gaussiano (separable)\"    = list(f = Gaussiano,    p = c(1, 1, 1)),\n  \"Cressie-Huang 1\"          = list(f = CH_1,         p = c(1, 1, 1)),\n  \"Cressie-Huang 3\"          = list(f = CH_3,         p = c(1, 1, 1)),\n  \"Gneiting\"                 = list(f = Gneiting1,    p = c(1, 1, 0.5, 1, 0.5, 1)),\n  \"Iaco-Cesare\"              = list(f = Iaco_Cesare,  p = c(1, 1, 1, 1, 1, 1)),\n  \"Dagum (separable)\"        = list(f = Porcu_sep,    p = c(1, 0.5, 1, 1, 0.5, 1)),\n  \"Dagum (no separable)\"     = list(f = Porcu_Nsep,   p = c(1, 0.5, 1, 1, 0.5, 1, 0.5))\n)\n\n# Rejilla (h, u) evaluada en todos los modelos\nrejilla &lt;- function(hmax = 3, umax = 3, n = 70) {\n  g &lt;- expand.grid(h = seq(0, hmax, length.out = n),\n                   u = seq(0, umax, length.out = n))\n  do.call(rbind, lapply(names(modelos), function(nm) {\n    m &lt;- modelos[[nm]]\n    data.frame(g, C = m$f(g$h, g$u, m$p), modelo = nm)\n  }))\n}\ndatos_cov &lt;- rejilla()\ndatos_cov$modelo &lt;- factor(datos_cov$modelo, levels = names(modelos))\n\n\n\n6.5.1 Mapas de covarianza\n\n\nCódigo\nggplot(datos_cov, aes(h, u, fill = C)) +\n  geom_raster(interpolate = TRUE) +\n  geom_contour(aes(z = C), colour = \"white\", alpha = 0.6, linewidth = 0.25, bins = 8) +\n  scale_fill_viridis_c(name = \"C(h, u)\", option = \"D\") +\n  coord_cartesian(expand = FALSE) +\n  facet_wrap(~ modelo, ncol = 4) +\n  labs(x = \"Distancia espacial h\", y = \"Rezago temporal u\")\n\n\n\n\n\n\n\n\nFigura 6.1: Covarianza \\(C(h,u)\\) de los modelos (σ = 1). Las líneas blancas son curvas de nivel.\n\n\n\n\n\n\n\n6.5.2 ¿Es separable? Comparación de las curvas de nivel en tiempos específicos.\nSi \\(C(h,u)=C_s(h)C_t(u)\\), entonces \\(C(h,u)/C(0,u)=C_s(h)/C_s(0)\\) no depende de \\(u\\): todas las curvas coinciden. En un modelo no separable las curvas cambian de forma con \\(u\\). Este gráfico sirve como diagnóstico visual.\n\n\nCódigo\ncortes &lt;- do.call(rbind, lapply(names(modelos), function(nm) {\n  m  &lt;- modelos[[nm]]\n  h  &lt;- seq(0, 3, length.out = 120)\n  do.call(rbind, lapply(c(0, 0.5, 1, 2), function(u0) {\n    c0 &lt;- m$f(0, u0, m$p)\n    data.frame(h = h, u = factor(u0), rho = m$f(h, u0, m$p) / c0, modelo = nm)\n  }))\n}))\ncortes$modelo &lt;- factor(cortes$modelo, levels = names(modelos))\n\nggplot(cortes, aes(h, rho, colour = u)) +\n  geom_line(linewidth = 0.8) +\n  scale_colour_viridis_d(name = \"u\", end = 0.9) +\n  facet_wrap(~ modelo, ncol = 4) +\n  labs(x = \"Distancia espacial h\", y = expression(C(h, u) / C(0, u)))\n\n\n\n\n\n\n\n\nFigura 6.2: Covarianza espacial normalizada \\(C(h,u)/C(0,u)\\) para distintos rezagos temporales. Curvas superpuestas indican separabilidad.",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Modelos de covarianza espacio-temporales</span>"
+    ]
+  },
+  {
+    "objectID": "Covarianzas-espacio-temporales.html#visualización-de-superficies-interpoladas",
+    "href": "Covarianzas-espacio-temporales.html#visualización-de-superficies-interpoladas",
+    "title": "6  Modelos de covarianza espacio-temporales",
+    "section": "6.6 Visualización de superficies interpoladas",
+    "text": "6.6 Visualización de superficies interpoladas\nPartiendo de \\((h,u,C(h,u;\\mid\\Theta))\\) se interpola con akima::interp() y se grafica la superficie resultante. Se definen dos funciones reutilizables: un mapa 2D con ggplot2 y una superficie 3D interactiva con plotly.\n\n\nCódigo\nmapa_interp &lt;- function(x, y, z, titulo, zlab = \"z\") {\n  g &lt;- akima::interp(x, y, z)\n  d &lt;- data.frame(expand.grid(x = g$x, y = g$y), z = as.vector(g$z))\n  ggplot(d, aes(x, y, fill = z)) +\n    geom_raster() +\n    geom_contour(aes(z = z), colour = \"white\", alpha = 0.5, linewidth = 0.3, na.rm = TRUE) +\n    geom_point(data = data.frame(x, y), aes(x, y), inherit.aes = FALSE,\n               size = 0.8, alpha = 0.5) +\n    scale_fill_viridis_c(name = zlab, na.value = \"transparent\") +\n    coord_equal() +\n    labs(title = titulo, x = \"Este\", y = \"Norte\")\n}\n\nsuperficie_interp &lt;- function(x, y, z, titulo, zlab = \"z\") {\n  g &lt;- akima::interp(x, y, z)\n  plot_ly(x = g$x, y = g$y, z = t(g$z)) |&gt;\n    add_surface(colorscale = \"Viridis\") |&gt;\n    layout(title = titulo,\n           scene = list(xaxis = list(title = \"Este\"),\n                        yaxis = list(title = \"Norte\"),\n                        zaxis = list(title = zlab)))\n}",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Modelos de covarianza espacio-temporales</span>"
+    ]
+  },
+  {
+    "objectID": "Covarianzas-espacio-temporales.html#ejemplo-covarianza-no-separable-de-cressie-y-huang-1999",
+    "href": "Covarianzas-espacio-temporales.html#ejemplo-covarianza-no-separable-de-cressie-y-huang-1999",
+    "title": "6  Modelos de covarianza espacio-temporales",
+    "section": "6.7 Ejemplo: covarianza no separable de Cressie y Huang (1999)",
+    "text": "6.7 Ejemplo: covarianza no separable de Cressie y Huang (1999)\nSe grafica una variante de la primera familia con dos parámetros adicionales (\\(c\\) y \\(\\delta\\)):\n\\[C(h,u)=\\frac{\\sigma^2}{(a^2u^2+c)^{d/2}}\\exp\\!\\left(-\\frac{b^2h^2}{a^2u^2+c}\\right)\\exp(-\\delta u^2)\\]\n\n\nCódigo\nejemplo1CH &lt;- function(h, u, sigma, a, b, c, d, delta) {\n  (sigma^2 / (a^2 * u^2 + c)^(d / 2)) *\n    exp(-(b^2 * h^2) / (a^2 * u^2 + c)) * exp(-delta * u^2)\n}\n\npar_ch &lt;- list(sigma = 3, a = 1, b = 3, c = 1, d = 2, delta = 0)\n\nh &lt;- seq(0, 1, length.out = 80)\nu &lt;- seq(0, 1, length.out = 80)\nf &lt;- outer(h, u, ejemplo1CH,\n           sigma = par_ch$sigma, a = par_ch$a, b = par_ch$b,\n           c = par_ch$c, d = par_ch$d, delta = par_ch$delta)\n\nd_ch &lt;- data.frame(expand.grid(h = h, u = u), C = as.vector(f))\nsubt &lt;- with(par_ch, sprintf(\"σ = %g, a = %g, b = %g, c = %g, d = %g, δ = %g\",\n                             sigma, a, b, c, d, delta))\n\n\n\n\nCódigo\nggplot(d_ch, aes(h, u, fill = C)) +\n  geom_raster(interpolate = TRUE) +\n  geom_contour(aes(z = C), colour = \"white\", alpha = 0.7, linewidth = 0.3, bins = 10) +\n  scale_fill_viridis_c(name = \"C(h, u)\") +\n  coord_cartesian(expand = FALSE) +\n  labs(title = \"Cressie-Huang (1999)\", subtitle = subt,\n       x = \"Distancia espacial h\", y = \"Rezago temporal u\")\n\n\n\n\n\n\n\n\nFigura 6.3: Cressie-Huang: mapa de covarianza con curvas de nivel.\n\n\n\n\n\n\n\nCódigo\nplot_ly(x = h, y = u, z = t(f)) |&gt;\n  add_surface(colorscale = \"Viridis\") |&gt;\n  layout(title = \"Cressie-Huang (1999)\",\n         scene = list(xaxis = list(title = \"h\"),\n                      yaxis = list(title = \"u\"),\n                      zaxis = list(title = \"C(h, u)\")))\n\n\n\n\n\n\n\n\nFigura 6.4: Cressie-Huang: superficie 3D interactiva.\n\n\n\n\n\n\nCódigo\ncortes_h &lt;- do.call(rbind, lapply(c(0, 0.25, 0.5, 1), function(u0)\n  data.frame(x = h, C = f[, which.min(abs(u - u0))], valor = factor(u0), corte = \"C(h, u) con u fijo\")))\ncortes_u &lt;- do.call(rbind, lapply(c(0, 0.25, 0.5, 1), function(h0)\n  data.frame(x = u, C = f[which.min(abs(h - h0)), ], valor = factor(h0), corte = \"C(h, u) con h fijo\")))\n\nggplot(rbind(cortes_h, cortes_u), aes(x, C, colour = valor)) +\n  geom_line(linewidth = 0.8) +\n  scale_colour_viridis_d(name = \"valor fijo\", end = 0.9) +\n  facet_wrap(~ corte, scales = \"free_x\") +\n  labs(x = \"h (izquierda) o u (derecha)\", y = \"C(h, u)\")\n\n\n\n\n\n\n\n\nFigura 6.5: Cressie-Huang: cortes de la covarianza en \\(u\\) fijo (izquierda) y en \\(h\\) fijo (derecha).",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Modelos de covarianza espacio-temporales</span>"
+    ]
+  },
+  {
+    "objectID": "Covarianzas-espacio-temporales.html#referencias",
+    "href": "Covarianzas-espacio-temporales.html#referencias",
+    "title": "6  Modelos de covarianza espacio-temporales",
+    "section": "23.1 Referencias",
+    "text": "23.1 Referencias\n\nCressie, N. y Huang, H.-C. (1999). Classes of nonseparable, spatio-temporal stationary covariance functions. Journal of the American Statistical Association, 94, 1330-1340.\nGneiting, T. (2002). Nonseparable, stationary covariance functions for space-time data. Journal of the American Statistical Association, 97, 590-600.\nDe Iaco, S., Myers, D. E. y Posa, D. (2002). Nonseparable space-time covariance models: some parametric families. Mathematical Geology, 34, 23-42.\nMa, C. (2003). Spatio-temporal stationary covariance models. Journal of Multivariate Analysis, 86, 97-107.\nPorcu et al. (2007), sobre covarianzas espacio-temporales basadas en la función de Dagum. (completar la referencia con tu archivo .bib; clave original: porcu2007mst)\nStein, M. L. (2005). Space-time covariance functions. Journal of the American Statistical Association, 100, 310-321.",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Modelos de covarianza espacio-temporales</span>"
+    ]
+  },
+  {
+    "objectID": "covarianzas_tesis.html",
+    "href": "covarianzas_tesis.html",
+    "title": "7  Vistas múltiples de las funciones de covarianza espacio-temporales",
+    "section": "",
+    "text": "Cada figura muestra la misma función \\(C(\\|h\\|,u)\\) de seis maneras: dos perspectivas 3D, una vista cenital (mapa de calor con curvas de nivel), cortes en \\(h\\) (un color por cada \\(u\\)), cortes en \\(u\\) (un color por cada \\(h\\)) y una cascada 3D. El color indica el valor de la covarianza (azul oscuro = bajo, rojo = alto). Solo se usa R base.\n\n8 1. Cressie-Huang (ejemplo 1.2)\n\n\nCódigo\nvistas(cressie_huang(1, 1, 1), \"Cressie-Huang  θ = (1, 1, 1)\", n = 100)\n\n\n\n\n\nCressie-Huang, θ = (1, 1, 1)\n\n\n\n\n\n\nCódigo\nvistas(cressie_huang(1, 5, 1), \"Cressie-Huang  θ = (1, 5, 1)\", n = 100)\n\n\n\n\n\nCressie-Huang, θ = (1, 5, 1)\n\n\n\n\n\n\nCódigo\nvistas(cressie_huang(1, 10, 50), \"Cressie-Huang  θ = (1, 10, 50)\", n = 120)\n\n\n\n\n\nCressie-Huang, θ = (1, 10, 50): decaimiento muy rápido, la covarianza es alta solo cerca del origen.\n\n\n\n\n\n\nCódigo\nvistas(cressie_huang(1, 0.5, 50), \"Cressie-Huang  θ = (1, 0.5, 50)\", n = 120)\n\n\n\n\n\nCressie-Huang, θ = (1, 0.5, 50)\n\n\n\n\n\n\n9 2. Gneiting (ejemplo 1.3)\n\n\nCódigo\nvistas(gneiting(1, 1, 0.5, 0.5, 1, 0.5), \"Gneiting  θ = (1, 1, 0.5, 0.5, 1, 0.5)\")\n\n\n\n\n\nGneiting, θ = (1, 1, 0.5, 0.5, 1, 0.5)\n\n\n\n\n\n\nCódigo\nvistas(gneiting(1, 0.5, 0.8, 0.8, 1, 0.8), \"Gneiting  θ = (1, 0.5, 0.8, 0.8, 1, 0.8)\")\n\n\n\n\n\nGneiting, θ = (1, 0.5, 0.8, 0.8, 1, 0.8)\n\n\n\n\n\n\n10 3. Gneiting-Matérn (ejemplo 1.4)\n\n\nCódigo\nvistas(gneiting_matern(1, 1, 0.5, 0.5, 1, v = 0.5), \"Gneiting-Matérn  v = 0.5\")\n\n\n\n\n\nGneiting-Matérn con v = 0.5\n\n\n\n\n\n\nCódigo\nvistas(gneiting_matern(1, 1, 0.5, 0.5, 1, v = 1.5), \"Gneiting-Matérn  v = 1.5\")\n\n\n\n\n\nGneiting-Matérn con v = 1.5\n\n\n\n\n\n\n11 4. Iaco-Cesare y Dagum\n\n\nCódigo\nvistas(iaco, \"Iaco-Cesare  (σ², α, β, γ) = (1, 1, 1, 2)\")\n\n\n\n\n\nIaco-Cesare (1, 1, 1, 2)\n\n\n\n\n\n\nCódigo\nvistas(dagum_sep, \"Dagum: producto (SEPARABLE)\")\n\n\n\n\n\nDagum: producto (separable)\n\n\n\n\n\n\nCódigo\nvistas(dagum_nosep, \"Dagum: suma convexa (NO separable)\")\n\n\n\n\n\nDagum: suma convexa (no separable)\n\n\n\n\n\n\n12 5. Modelos separables\nEn un modelo separable de tipo producto, todas las curvas de los cortes en \\(h\\) tienen la misma forma y solo cambia su altura.\n\n\nCódigo\nvistas(function(h, u) expo(h) * expo(u), \"Separable: producto exp × exp\",\n       hmax = 3, umax = 3)\n\n\n\n\n\nProducto exp × exp\n\n\n\n\n\n\nCódigo\nvistas(function(h, u) gauss(h) * expo(u), \"Separable: producto gaussiano × exp\",\n       hmax = 3, umax = 3)\n\n\n\n\n\nProducto gaussiano × exp\n\n\n\n\n\n\nCódigo\nvistas(function(h, u) matern(h, 1, 1, 1.5) * expo(u),\n       \"Separable: producto Matérn(1.5) × exp\", hmax = 3, umax = 3)\n\n\n\n\n\nProducto Matérn(1.5) × exp\n\n\n\n\n\n\nCódigo\nvistas(function(h, u) 0.5 * expo(h) + 0.5 * expo(u), \"Separable: suma exp + exp\",\n       hmax = 3, umax = 3)\n\n\n\n\n\nSuma exp + exp\n\n\n\n\n\n\nCódigo\nvistas(function(h, u) (expo(h) * expo(u) + expo(h) + expo(u)) / 3,\n       \"Separable: suma-producto (exp, exp)\", hmax = 3, umax = 3)\n\n\n\n\n\nSuma-producto (exp, exp)",
+    "crumbs": [
+      "<span class='chapter-number'>7</span>  <span class='chapter-title'>Vistas múltiples de las funciones de covarianza espacio-temporales</span>"
+    ]
+  },
+  {
+    "objectID": "Mapas_superficies.html",
+    "href": "Mapas_superficies.html",
+    "title": "8  Mapas y superficies",
+    "section": "",
+    "text": "8.1 Ejemplo 1: 500 datos\nCódigo\nset.seed(123)\nx1 &lt;- rnorm(500, 20, 2)\ny1 &lt;- rnorm(500, 30, 4)\nz1 &lt;- rnorm(500, 50, 7)\nCódigo\nmapa_interp(x1, y1, z1, \"Ejemplo 1: 500 datos\", \"Nivel freático\")\n\n\nWarning: The following aesthetics were dropped during statistical transformation: fill.\nℹ This can happen when ggplot fails to infer the correct grouping structure in\n  the data.\nℹ Did you forget to specify a `group` aesthetic or to convert a numerical\n  variable into a factor?\n\n\n\n\n\n\n\n\nFigura 8.1: Ejemplo 1: superficie interpolada de 500 puntos aleatorios (sin estructura espacial).\nCódigo\nsuperficie_interp(x1, y1, z1, \"Ejemplo 1: 500 datos\", \"Nivel freático\")\n\n\n\n\n\n\n\n\nFigura 8.2: Ejemplo 1 en 3D (interactivo: arrastra para rotar).",
+    "crumbs": [
+      "<span class='chapter-number'>8</span>  <span class='chapter-title'>Mapas y superficies</span>"
+    ]
+  },
+  {
+    "objectID": "Mapas_superficies.html#ejemplo-2-pocos-datos",
+    "href": "Mapas_superficies.html#ejemplo-2-pocos-datos",
+    "title": "8  Mapas y superficies",
+    "section": "8.2 Ejemplo 2: pocos datos",
+    "text": "8.2 Ejemplo 2: pocos datos\n\n\nCódigo\nx &lt;- c(1, 2, 3, 4, 5, 6, 7, 8, 5, 4, 3, 2, 5, 6, 7, 8, 1)\ny &lt;- c(3, 4, 2, 1, 2, 3, 9, 5, 6, 5, 8, 1, 3, 4, 5, 6, 7)\nz &lt;- c(2, 1, 4, 3, 5, 6, 7, 8, 6, 5, 4, 3, 4, 5, 7, 6, 8)\ndatos &lt;- data.frame(x, y, z)\n\n\n\n\nCódigo\nmapa_interp(datos$x, datos$y, datos$z, \"Ejemplo 2: 17 datos\", \"Nivel freático\")\n\n\nWarning: The following aesthetics were dropped during statistical transformation: fill.\nℹ This can happen when ggplot fails to infer the correct grouping structure in\n  the data.\nℹ Did you forget to specify a `group` aesthetic or to convert a numerical\n  variable into a factor?\n\n\n\n\n\n\n\n\nFigura 8.3: Ejemplo 2: superficie interpolada con 17 puntos. Las zonas transparentes quedan fuera de la envolvente convexa de los datos.\n\n\n\n\n\n\n\nCódigo\nsuperficie_interp(datos$x, datos$y, datos$z, \"Ejemplo 2: 17 datos\", \"Nivel freático\")\n\n\n\n\n\n\n\n\nFigura 8.4: Ejemplo 2 en 3D (interactivo).",
+    "crumbs": [
+      "<span class='chapter-number'>8</span>  <span class='chapter-title'>Mapas y superficies</span>"
+    ]
+  },
+  {
+    "objectID": "Simulacion_bogota_gstat.html",
+    "href": "Simulacion_bogota_gstat.html",
+    "title": "9  Simulación de datos geoestadísticos en el paquete gstat",
+    "section": "",
+    "text": "9.1 Datos\nSimulación condicional y no condicional.\nEste capítulo muestra cómo simular procesos espaciales con gstat sobre Bogotá, usando el contorno de la ciudad y las 10 estaciones de la red de calidad del aire del DAMA (2014):\nTodas las coordenadas se trabajan en km, con origen en la esquina suroeste del contorno, para evitar problemas numéricos con coordenadas planas de 5 o 6 cifras dado que las coordenadas de Bogotá centradas en el Instituto geográfico Agustin Codazzi tiene origen (1000000,1000000)",
+    "crumbs": [
+      "<span class='chapter-number'>9</span>  <span class='chapter-title'>Simulación de datos geoestadísticos en el paquete gstat</span>"
+    ]
+  },
+  {
+    "objectID": "Simulacion_bogota_gstat.html#datos",
+    "href": "Simulacion_bogota_gstat.html#datos",
+    "title": "9  Simulación de datos geoestadísticos en el paquete gstat",
+    "section": "",
+    "text": "9.1.1 Contorno y sistema de coordenadas\n\n\nCódigo\nbog &lt;- st_read(ruta_shp, quiet = TRUE)\n\n# Respaldo: si el .prj no se lee, se define el sistema a mano\nif (is.na(st_crs(bog))) {\n  st_crs(bog) &lt;- st_crs(paste(\"+proj=tmerc +lat_0=4.68333 +lon_0=-74.15 +k=1\",\n                              \"+x_0=92334.879 +y_0=109320.965 +ellps=intl\",\n                              \"+units=m +no_defs\"))\n}\n\nbog &lt;- st_make_valid(st_union(st_geometry(bog)))\nst_bbox(bog)\n\n\n     xmin      ymin      xmax      ymax \n 83781.60  84946.57 110235.07 126636.99 \n\n\n\n\n9.1.2 Estaciones\n\n\nCódigo\ncoords &lt;- read.table(ruta_est, dec = \",\", sep = \"\\t\", header = TRUE, row.names = 1)\n\n# Orden de columnas de la hoja \"PM10\" del Excel (mismo orden que el archivo de coordenadas)\nest &lt;- data.frame(\n  estacion = rownames(coords),\n  columna  = c(\"Bosque\", \"IDRD\", \"Carvajal_Sony\", \"Guaymaral\", \"Suba_Corpas\",\n               \"Fontibon\", \"PteAranda\", \"MAVDT\", \"Kennedy\", \"Tunal\"),\n  X = coords$X,\n  Y = coords$Y\n)\n\nest_sf &lt;- st_as_sf(est, coords = c(\"X\", \"Y\"), crs = st_crs(bog), remove = FALSE)\n\n# Comprobación: todas las estaciones deben caer dentro del contorno\nlengths(st_intersects(est_sf, bog)) &gt; 0\n\n\n [1] TRUE TRUE TRUE TRUE TRUE TRUE TRUE TRUE TRUE TRUE\n\n\n\n\n9.1.3 PM10 promedio por estación\n\n\nCódigo\npm10 &lt;- read_excel(ruta_pm10, sheet = \"PM10\", skip = 1, col_types = \"text\")\npm10 &lt;- pm10[!is.na(pm10$Tiempo), ]                       # solo filas horarias\npm10[est$columna] &lt;- lapply(pm10[est$columna], as.numeric)\n\nnrow(pm10)                                                 # debe ser 8761 horas\n\n\n[1] 8761\n\n\nCódigo\nest$PM10 &lt;- as.numeric(colMeans(pm10[est$columna], na.rm = TRUE))\nest$datos_validos &lt;- colSums(!is.na(pm10[est$columna]))\n\nknitr::kable(est[, c(\"estacion\", \"columna\", \"PM10\", \"datos_validos\")], digits = 1,\n             col.names = c(\"Estación\", \"Columna del Excel\",\n                           \"PM10 promedio (µg/m³)\", \"Horas con dato\"))\n\n\n\n\n\nEstación\nColumna del Excel\nPM10 promedio (µg/m³)\nHoras con dato\n\n\n\n\nBsq\nBosque\n37.2\n8252\n\n\nIDRD\nIDRD\n32.0\n7902\n\n\nSony\nCarvajal_Sony\n86.4\n8403\n\n\nEscIng\nGuaymaral\n53.5\n7759\n\n\nCorpas\nSuba_Corpas\n56.9\n7992\n\n\nFontbn\nFontibon\n47.6\n7830\n\n\nPtAran\nPteAranda\n46.9\n8561\n\n\nMAVDT\nMAVDT\n46.6\n8516\n\n\nKnedy\nKennedy\n75.9\n8428\n\n\nTunal\nTunal\n36.8\n7077\n\n\n\n\n\nPara el ejercicio se condiciona a los promedios de los datos observados en cada una de las estaciones durante 2014. Podría condicionarse a una estadística tal como (máximo, percentil 95, promedio diario, etc.) o al valor específico observado en las estaciones en un momento específico del tiempo.\n\n\n9.1.4 Coordenadas en km y mapa de estaciones\n\n\nCódigo\nbb     &lt;- st_bbox(bog)\norigen &lt;- c(unname(bb[\"xmin\"]), unname(bb[\"ymin\"]))\nancho  &lt;- (unname(bb[\"xmax\"]) - origen[1]) / 1000          # km\nalto   &lt;- (unname(bb[\"ymax\"]) - origen[2]) / 1000          # km\n\n# data.frame (km) -&gt; sf (metros)\na_sf &lt;- function(df) {\n  st_as_sf(data.frame(E = origen[1] + df$x * 1000, N = origen[2] + df$y * 1000),\n           coords = c(\"E\", \"N\"), crs = st_crs(bog))\n}\n# ¿puntos dentro de Bogotá?\ndentro &lt;- function(df) st_intersects(a_sf(df), bog, sparse = FALSE)[, 1]\n\n# Contorno en km (para dibujar)\nbog_km &lt;- (bog - origen) / 1000\nst_crs(bog_km) &lt;- NA\ncapa_bog &lt;- geom_sf(data = st_sf(geometry = bog_km), fill = NA,\n                    colour = \"grey30\", linewidth = 0.4)\n\n# Estaciones en km con su PM10\ndatos &lt;- data.frame(x = (est$X - origen[1]) / 1000,\n                    y = (est$Y - origen[2]) / 1000,\n                    z = est$PM10,\n                    estacion = est$estacion)\n\n\n\n\nCódigo\nggplot() +\n  capa_bog +\n  geom_point(data = datos, aes(x, y, colour = z), size = 4) +\n  geom_text(data = datos, aes(x, y, label = estacion), nudge_y = 1.2, size = 3) +\n  scale_colour_viridis_c(name = \"PM10\") +\n  coord_sf(datum = NA) +\n  labs(x = \"Este (km)\", y = \"Norte (km)\")\n\n\n\n\n\n\n\n\nFigura 9.1: Estaciones de la red de calidad del aire y PM10 promedio (µg/m³).",
+    "crumbs": [
+      "<span class='chapter-number'>9</span>  <span class='chapter-title'>Simulación de datos geoestadísticos en el paquete gstat</span>"
+    ]
+  },
+  {
+    "objectID": "Simulacion_bogota_gstat.html#mallas-de-simulación",
+    "href": "Simulacion_bogota_gstat.html#mallas-de-simulación",
+    "title": "9  Simulación de datos geoestadísticos en el paquete gstat",
+    "section": "9.2 Mallas de simulación",
+    "text": "9.2 Mallas de simulación\nSe generan cuatro mallas dentro de Bogotá: una regular de 1 km y tres irregulares (uniforme, agrupada y regular perturbada).\n\n\nCódigo\n# Regular de 1 km\nm_reg &lt;- expand.grid(x = seq(0.5, ceiling(ancho), by = 1),\n                     y = seq(0.5, ceiling(alto),  by = 1))\nm_reg &lt;- m_reg[dentro(m_reg), ]\n\n# Irregular uniforme\nn_irr &lt;- 600\ncand  &lt;- data.frame(x = runif(10 * n_irr, 0, ancho), y = runif(10 * n_irr, 0, alto))\ncand  &lt;- cand[dentro(cand), ]\nm_unif &lt;- head(cand, n_irr)\n\n# Irregular agrupada (clusters gaussianos)\ncentros &lt;- head(cand[sample(nrow(cand)), ], 10)\nm_clus &lt;- do.call(rbind, lapply(seq_len(nrow(centros)), function(i)\n  data.frame(x = rnorm(60, centros$x[i], 1.5),\n             y = rnorm(60, centros$y[i], 1.5))))\nm_clus &lt;- m_clus[dentro(m_clus), ]\n\n# Regular perturbada\nm_jit &lt;- m_reg\nm_jit$x &lt;- m_jit$x + runif(nrow(m_jit), -0.45, 0.45)\nm_jit$y &lt;- m_jit$y + runif(nrow(m_jit), -0.45, 0.45)\nm_jit &lt;- m_jit[dentro(m_jit), ]\n\nmallas &lt;- list(Regular = m_reg, Uniforme = m_unif,\n               Agrupada = m_clus, Perturbada = m_jit)\nsapply(mallas, nrow)\n\n\n   Regular   Uniforme   Agrupada Perturbada \n       632        600        513        613 \n\n\n\n\nCódigo\nmallas_df &lt;- do.call(rbind, lapply(names(mallas), function(nm)\n  data.frame(mallas[[nm]][, c(\"x\", \"y\")], malla = nm)))\n\nggplot() +\n  capa_bog +\n  geom_point(data = mallas_df, aes(x, y), size = 0.4, alpha = 0.6) +\n  coord_sf(datum = NA) +\n  facet_wrap(~ malla, nrow = 1) +\n  labs(x = NULL, y = NULL)\n\n\n\n\n\n\n\n\nFigura 9.2: Mallas de simulación dentro del contorno de Bogotá.",
+    "crumbs": [
+      "<span class='chapter-number'>9</span>  <span class='chapter-title'>Simulación de datos geoestadísticos en el paquete gstat</span>"
+    ]
+  },
+  {
+    "objectID": "Simulacion_bogota_gstat.html#modelos-de-covarianza",
+    "href": "Simulacion_bogota_gstat.html#modelos-de-covarianza",
+    "title": "9  Simulación de datos geoestadísticos en el paquete gstat",
+    "section": "9.3 Modelos de covarianza",
+    "text": "9.3 Modelos de covarianza\nLos rangos están en km (el dominio mide unos 26 km de ancho y 42 km de alto). Los parámetros son ilustrativos y están en la escala del PM10: desviación estándar cercana a 10 µg/m³ y media 50.\n\n\nCódigo\nmodelos &lt;- list(\n  Exponencial = vgm(100, \"Exp\", 5,  nugget = 10),\n  Esferico    = vgm(100, \"Sph\", 15, nugget = 10),\n  Gaussiano   = vgm(100, \"Gau\", 6,  nugget = 10),\n  Matern_1.5  = vgm(100, \"Mat\", 5,  nugget = 10, kappa = 1.5),\n  Anidado     = vgm(60, \"Exp\", 2, nugget = 5,\n                    add.to = vgm(60, \"Sph\", 20))\n)",
+    "crumbs": [
+      "<span class='chapter-number'>9</span>  <span class='chapter-title'>Simulación de datos geoestadísticos en el paquete gstat</span>"
+    ]
+  },
+  {
+    "objectID": "Simulacion_bogota_gstat.html#simulación-no-condicional",
+    "href": "Simulacion_bogota_gstat.html#simulación-no-condicional",
+    "title": "9  Simulación de datos geoestadísticos en el paquete gstat",
+    "section": "9.4 Simulación no-condicional",
+    "text": "9.4 Simulación no-condicional\nLa función simular() crea un objeto gstat ficticio (dummy = TRUE) con la media o tendencia y el modelo de covarianza, y simula con predict(..., nsim). Se usa simulación gaussiana secuencial con nmax vecinos, que es una aproximación; con nmax = Inf es exacta pero muy lenta cuando hay muchos puntos.\n\n\nCódigo\nsimular &lt;- function(malla, vario, tendencia = c(\"ninguna\", \"lineal\", \"cuadratica\"),\n                    nsim = 1, nmax = 40) {\n  tendencia &lt;- match.arg(tendencia)\n  spec &lt;- switch(tendencia,\n    ninguna    = list(f = z ~ 1,     b = 50),\n    lineal     = list(f = z ~ x + y, b = c(60, -0.8, -0.3)),        # por km\n    cuadratica = list(f = z ~ x + y + I(x^2) + I(y^2) + I(x * y),\n                      b = c(45, 0.5, 0.3, -0.02, -0.01, 0.005))\n  )\n  g &lt;- gstat(formula = spec$f, locations = ~ x + y, dummy = TRUE,\n             beta = spec$b, model = vario, nmax = nmax)\n  predict(g, newdata = malla, nsim = nsim, debug.level = 0)\n}\n\n\n\n9.4.1 Todos los modelos en la malla regular\n\n\nCódigo\nres &lt;- list()\nfor (mod in names(modelos)) for (tend in c(\"ninguna\", \"lineal\")) {\n  s &lt;- simular(m_reg, modelos[[mod]], tend)\n  res[[paste(mod, tend)]] &lt;- data.frame(x = s$x, y = s$y, z = s$sim1,\n                                        modelo = mod, tendencia = tend)\n}\nres &lt;- do.call(rbind, res)\nres$modelo &lt;- factor(res$modelo, levels = names(modelos))\n\nggplot(res, aes(x, y, fill = z)) +\n  geom_tile(width = 1, height = 1) +\n  scale_fill_viridis_c(name = \"z\") +\n  coord_equal() +\n  facet_grid(tendencia ~ modelo) +\n  theme(axis.text = element_blank(), axis.title = element_blank())\n\n\n\n\n\n\n\n\nFigura 9.3: Una realización de cada modelo de covarianza, sin tendencia y con tendencia lineal, en la malla regular.\n\n\n\n\n\n\n\n9.4.2 Un modelo en las cuatro mallas\n\n\nCódigo\nres2 &lt;- do.call(rbind, lapply(names(mallas), function(nm) {\n  s &lt;- simular(mallas[[nm]], modelos$Matern_1.5, \"lineal\")\n  data.frame(x = s$x, y = s$y, z = s$sim1, malla = nm)\n}))\n\nggplot(res2, aes(x, y, colour = z)) +\n  geom_point(size = 0.9) +\n  scale_colour_viridis_c(name = \"z\") +\n  coord_equal() +\n  facet_wrap(~ malla) +\n  theme(axis.text = element_blank(), axis.title = element_blank())\n\n\n\n\n\n\n\n\nFigura 9.4: Modelo de Matérn con tendencia lineal en las cuatro mallas.\n\n\n\n\n\n\n\n9.4.3 Verificación: recuperar el variograma\nEn presencia de tendencia, el variograma debe estimarse sobre los residuos (z ~ x + y); si se usa z ~ 1 queda inflado por la tendencia.\n\n\nCódigo\ns  &lt;- simular(m_unif, modelos$Exponencial, \"lineal\")\nd  &lt;- data.frame(x = s$x, y = s$y, z = s$sim1)\nv  &lt;- variogram(z ~ x + y, ~ x + y, d, cutoff = 15)\naj &lt;- fit.variogram(v, vgm(80, \"Exp\", 4, 10))\naj\n\n\n  model     psill    range\n1   Nug  5.892519 0.000000\n2   Exp 56.793411 1.738565\n\n\nCódigo\nplot(v, aj)\n\n\n\n\n\n\n\n\nFigura 9.5: Variograma empírico de una realización con tendencia lineal y modelo exponencial ajustado.",
+    "crumbs": [
+      "<span class='chapter-number'>9</span>  <span class='chapter-title'>Simulación de datos geoestadísticos en el paquete gstat</span>"
+    ]
+  },
+  {
+    "objectID": "Simulacion_bogota_gstat.html#simulación-condicional",
+    "href": "Simulacion_bogota_gstat.html#simulación-condicional",
+    "title": "9  Simulación de datos geoestadísticos en el paquete gstat",
+    "section": "9.5 Simulación condicional",
+    "text": "9.5 Simulación condicional\nAhora las realizaciones deben coincidir con el PM10 promedio observado en las 10 estaciones. Se necesitan tres pasos: estimar el variograma, elegir el modelo y simular con krige(..., nsim).\n\n9.5.1 Variograma de las estaciones\n\n\nCódigo\nusar_tendencia &lt;- FALSE                     # TRUE: kriging universal (z ~ x + y)\nf_cond &lt;- if (usar_tendencia) z ~ x + y else z ~ 1\n\ndmax &lt;- max(dist(datos[, c(\"x\", \"y\")]))\nv    &lt;- variogram(f_cond, ~ x + y, datos, cutoff = dmax / 2, width = dmax / 10)\nv[, c(\"np\", \"dist\", \"gamma\")]\n\n\n  np      dist    gamma\n1  5  3.935988 384.5050\n2  8  5.919998 265.1231\n3  8  8.882769 361.9194\n4  7 10.703393 339.2802\n\n\nCódigo\nplot(v, plot.numbers = TRUE)\n\n\n\n\n\n\n\n\nFigura 9.6: Variograma empírico de las estaciones (los números son los pares de puntos por distancia).\n\n\n\n\n\n\n\n9.5.2 Selección del modelo\nSe ajustan cuatro modelos y se compara su calidad de predicción usando validación cruzada, dejando una estación fuera cada vez (leave-one-out).\n\n\nCódigo\ncandidatos &lt;- c(\"Exp\", \"Sph\", \"Gau\", \"Mat\")\n\najustar &lt;- function(m) {\n  ini &lt;- vgm(psill = var(datos$z) * 0.7, model = m, range = dmax / 3,\n             nugget = var(datos$z) * 0.3, kappa = 1.5)\n  ajuste &lt;- tryCatch(suppressWarnings(fit.variogram(v, ini)), error = function(e) NULL)\n  if (is.null(ajuste) || isTRUE(attr(ajuste, \"singular\"))) NULL else ajuste\n}\najustes &lt;- Filter(Negate(is.null), setNames(lapply(candidatos, ajustar), candidatos))\n\ncomp &lt;- do.call(rbind, lapply(names(ajustes), function(m) {\n  cv &lt;- tryCatch(\n    krige.cv(f_cond, locations = ~ x + y, data = datos,\n             model = ajustes[[m]], nfold = nrow(datos)),\n    error = function(e) NULL)\n  data.frame(modelo = m,\n             SSErr   = attr(ajustes[[m]], \"SSErr\"),\n             RMSE_cv = if (is.null(cv)) NA else sqrt(mean(cv$residual^2)))\n}))\ncomp[order(comp$RMSE_cv), ]\n\n\n  modelo     SSErr  RMSE_cv\n1    Exp 16113.702 17.20633\n4    Mat 33621.286 17.56204\n2    Sph  4232.856 17.62632\n3    Gau  3064.086 17.74888\n\n\nCódigo\nmejor        &lt;- comp$modelo[which.min(comp$RMSE_cv)]\nmod_ajustado &lt;- ajustes[[mejor]]\nmejor\n\n\n[1] \"Exp\"\n\n\nCódigo\nmod_ajustado\n\n\n  model    psill    range\n1   Nug 139.0889  0.00000\n2   Exp 630.8847 54.66954\n\n\n\n\nCódigo\nplot(v, mod_ajustado, plot.numbers = TRUE)\n\n\n\n\n\n\n\n\nFigura 9.7: Variograma empírico y modelo seleccionado.\n\n\n\n\n\n\n\n9.5.3 Simulación condicional\n\n\nCódigo\nnsim   &lt;- 100\numbral &lt;- 50           # µg/m³; valor de referencia: ajústalo a la norma que uses\n\nsc &lt;- krige(f_cond, locations = ~ x + y, data = datos, newdata = m_reg,\n            model = mod_ajustado, nsim = nsim, nmax = 10, debug.level = 0)\n\ncols &lt;- grep(\"^sim\", names(sc))\nsc$media    &lt;- rowMeans(sc[, cols])\nsc$sd       &lt;- apply(sc[, cols], 1, sd)\nsc$p05      &lt;- apply(sc[, cols], 1, quantile, 0.05)\nsc$p95      &lt;- apply(sc[, cols], 1, quantile, 0.95)\nsc$prob_exc &lt;- rowMeans(sc[, cols] &gt; umbral)       # P(PM10 &gt; umbral)\n\n\nChequeo. En las estaciones las simulaciones deben reproducir los datos observados (diferencia cercana a 0):\n\n\nCódigo\nchk &lt;- krige(f_cond, locations = ~ x + y, data = datos,\n             newdata = datos[, c(\"x\", \"y\")], model = mod_ajustado,\n             nsim = 5, debug.level = 0)\nmax(abs(as.matrix(chk[, grep(\"^sim\", names(chk))]) - datos$z))\n\n\n[1] NA\n\n\n\n\n9.5.4 Mapas\n\n\nCódigo\nmapa &lt;- function(var, titulo, nombre) {\n  ggplot() +\n    geom_tile(data = sc, aes(x, y, fill = .data[[var]]), width = 1, height = 1) +\n    capa_bog +\n    geom_point(data = datos, aes(x, y), shape = 4, size = 2.5, stroke = 1) +\n    scale_fill_viridis_c(name = nombre) +\n    coord_sf(datum = NA) +\n    labs(title = titulo, x = NULL, y = NULL)\n}\n\n\n\n\nCódigo\nmapa(\"sim1\", \"Una realización condicional\", \"PM10\")\n\n\n\n\n\n\n\n\nFigura 9.8: Una realización condicional de PM10 (× = estaciones).\n\n\n\n\n\n\n\nCódigo\nmapa(\"media\", \"Media de las simulaciones\", \"PM10\")\n\n\n\n\n\n\n\n\nFigura 9.9: Media de las 100 simulaciones condicionales.\n\n\n\n\n\n\n\nCódigo\nmapa(\"sd\", \"Incertidumbre (desviación estándar)\", \"sd\")\n\n\n\n\n\n\n\n\nFigura 9.10: Desviación estándar de las simulaciones: es cercana a 0 en las estaciones y aumenta al alejarse de ellas.\n\n\n\n\n\n\n\nCódigo\nmapa(\"prob_exc\", paste0(\"P(PM10 &gt; \", umbral, \" µg/m³)\"), \"Probabilidad\")\n\n\n\n\n\n\n\n\nFigura 9.11: Probabilidad de que el PM10 promedio supere el valor de referencia.",
+    "crumbs": [
+      "<span class='chapter-number'>9</span>  <span class='chapter-title'>Simulación de datos geoestadísticos en el paquete gstat</span>"
+    ]
+  },
+  {
+    "objectID": "SimuGaussBivSp.html",
+    "href": "SimuGaussBivSp.html",
+    "title": "10  Simulación no condicional de un proceso Gaussiano bivariado",
+    "section": "",
+    "text": "10.1 Lugares donde se va a simular el proceso Gaussiano espacial bivariado\nCódigo\nx=seq(0,1,len=3)\ny=seq(0,1,len=4)\ncoordenadas=expand.grid(x,y)\ncoordenadas=expand.grid(x,y)\ncolnames(coordenadas)=c(\"x\",\"y\")\nplot(coordenadas,col=\"midnightblue\",pch=18)\n\n\n\n\n\n\n\n\n\nCódigo\nMat_dist=as.matrix(dist(coordenadas))",
+    "crumbs": [
+      "<span class='chapter-number'>10</span>  <span class='chapter-title'>Simulación no condicional de un proceso Gaussiano bivariado</span>"
+    ]
+  },
+  {
+    "objectID": "SimuGaussBivSp.html#modelo-lineal-de-coregionalización-con-base-en-el-cual-se-va-a-simular-el-proceso-espacial",
+    "href": "SimuGaussBivSp.html#modelo-lineal-de-coregionalización-con-base-en-el-cual-se-va-a-simular-el-proceso-espacial",
+    "title": "10  Simulación no condicional de un proceso Gaussiano bivariado",
+    "section": "10.2 Modelo lineal de coregionalización con base en el cual se va a simular el proceso espacial",
+    "text": "10.2 Modelo lineal de coregionalización con base en el cual se va a simular el proceso espacial\n\n\nCódigo\nCova1=function(h,a){exp(-h/a)}\nCova2=function(h,a){ifelse(h &lt;= a, 1-1.5*(h/a)+0.5*(h/a)^3, 0)}\nB1=matrix(c(26.3,0.3,0.3,2.1),nrow=2,byrow=T)\nB2=matrix(c(2.1,1.3,1.3,17.5),nrow=2,byrow=T)\nMat_Cov_bloque11=B1[1,1]*Cova1(Mat_dist,1)+B2[1,1]*Cova2(Mat_dist,0.5)\nMat_Cov_bloque22=B1[2,2]*Cova1(Mat_dist,1)+B2[2,2]*Cova2(Mat_dist,0.5)\nMat_Cov_bloque12=B1[1,2]*Cova1(Mat_dist,1)+B2[1,2]*Cova2(Mat_dist,0.5)\nMat_Cov_bloque21=B1[2,1]*Cova1(Mat_dist,1)+B2[2,1]*Cova2(Mat_dist,0.5)\nMAT_COV=rbind(cbind(Mat_Cov_bloque11,Mat_Cov_bloque12),cbind(Mat_Cov_bloque21,Mat_Cov_bloque22))\ndim(MAT_COV)\n\n\n[1] 24 24",
+    "crumbs": [
+      "<span class='chapter-number'>10</span>  <span class='chapter-title'>Simulación no condicional de un proceso Gaussiano bivariado</span>"
+    ]
+  },
+  {
+    "objectID": "SimuGaussBivSp.html#verificación-de-la-validez-de-la-matriz-de-covarianza-resultante",
+    "href": "SimuGaussBivSp.html#verificación-de-la-validez-de-la-matriz-de-covarianza-resultante",
+    "title": "10  Simulación no condicional de un proceso Gaussiano bivariado",
+    "section": "10.3 Verificación de la validez de la matriz de covarianza resultante",
+    "text": "10.3 Verificación de la validez de la matriz de covarianza resultante\n\n\nCódigo\nlibrary(Matrix)\nnearPD(MAT_COV)\n\n\n$mat\n24 x 24 Matrix of class \"dpoMatrix\"\n             1           2           3           4          5           6\n1  28.40000000 15.95175635  9.67522930 19.15588458 14.4203979  9.16577452\n2  15.95175635 28.40000000 15.95175635 14.42039792 19.1558846 14.42039792\n3   9.67522930 15.95175635 28.40000000  9.16577452 14.4203979 19.15588458\n4  19.15588458 14.42039792  9.16577452 28.40000000 15.9517564  9.67522930\n5  14.42039792 19.15588458 14.42039792 15.95175635 28.4000000 15.95175635\n6   9.16577452 14.42039792 19.15588458  9.67522930 15.9517564 28.40000000\n7  13.50287023 11.42993288  7.90676335 19.15588458 14.4203979  9.16577452\n8  11.42993288 13.50287023 11.42993288 14.42039792 19.1558846 14.42039792\n9   7.90676335 11.42993288 13.50287023  9.16577452 14.4203979 19.15588458\n10  9.67522930  8.59804585  6.39397012 13.50287023 11.4299329  7.90676335\n11  8.59804585  9.67522930  8.59804585 11.42993288 13.5028702 11.42993288\n12  6.39397012  8.59804585  9.67522930  7.90676335 11.4299329 13.50287023\n1   1.60000000  0.18195920  0.11036383  0.40755199  0.1644912  0.10455256\n2   0.18195920  1.60000000  0.18195920  0.16449123  0.4075520  0.16449123\n3   0.11036383  0.18195920  1.60000000  0.10455256  0.1644912  0.40755199\n4   0.40755199  0.16449123  0.10455256  1.60000000  0.1819592  0.11036383\n5   0.16449123  0.40755199  0.16449123  0.18195920  1.6000000  0.18195920\n6   0.10455256  0.16449123  0.40755199  0.11036383  0.1819592  1.60000000\n7   0.15402514  0.13037946  0.09019122  0.40755199  0.1644912  0.10455256\n8   0.13037946  0.15402514  0.13037946  0.16449123  0.4075520  0.16449123\n9   0.09019122  0.13037946  0.15402514  0.10455256  0.1644912  0.40755199\n10  0.11036383  0.09807657  0.07293502  0.15402514  0.1303795  0.09019122\n11  0.09807657  0.11036383  0.09807657  0.13037946  0.1540251  0.13037946\n12  0.07293502  0.09807657  0.11036383  0.09019122  0.1303795  0.15402514\n             7          8           9          10          11          12\n1  13.50287023 11.4299329  7.90676335  9.67522930  8.59804585  6.39397012\n2  11.42993288 13.5028702 11.42993288  8.59804585  9.67522930  8.59804585\n3   7.90676335 11.4299329 13.50287023  6.39397012  8.59804585  9.67522930\n4  19.15588458 14.4203979  9.16577452 13.50287023 11.42993288  7.90676335\n5  14.42039792 19.1558846 14.42039792 11.42993288 13.50287023 11.42993288\n6   9.16577452 14.4203979 19.15588458  7.90676335 11.42993288 13.50287023\n7  28.40000000 15.9517564  9.67522930 19.15588458 14.42039792  9.16577452\n8  15.95175635 28.4000000 15.95175635 14.42039792 19.15588458 14.42039792\n9   9.67522930 15.9517564 28.40000000  9.16577452 14.42039792 19.15588458\n10 19.15588458 14.4203979  9.16577452 28.40000000 15.95175635  9.67522930\n11 14.42039792 19.1558846 14.42039792 15.95175635 28.40000000 15.95175635\n12  9.16577452 14.4203979 19.15588458  9.67522930 15.95175635 28.40000000\n1   0.15402514  0.1303795  0.09019122  0.11036383  0.09807657  0.07293502\n2   0.13037946  0.1540251  0.13037946  0.09807657  0.11036383  0.09807657\n3   0.09019122  0.1303795  0.15402514  0.07293502  0.09807657  0.11036383\n4   0.40755199  0.1644912  0.10455256  0.15402514  0.13037946  0.09019122\n5   0.16449123  0.4075520  0.16449123  0.13037946  0.15402514  0.13037946\n6   0.10455256  0.1644912  0.40755199  0.09019122  0.13037946  0.15402514\n7   1.60000000  0.1819592  0.11036383  0.40755199  0.16449123  0.10455256\n8   0.18195920  1.6000000  0.18195920  0.16449123  0.40755199  0.16449123\n9   0.11036383  0.1819592  1.60000000  0.10455256  0.16449123  0.40755199\n10  0.40755199  0.1644912  0.10455256  1.60000000  0.18195920  0.11036383\n11  0.16449123  0.4075520  0.16449123  0.18195920  1.60000000  0.18195920\n12  0.10455256  0.1644912  0.40755199  0.11036383  0.18195920  1.60000000\n             1           2           3           4          5           6\n1   1.60000000  0.18195920  0.11036383  0.40755199  0.1644912  0.10455256\n2   0.18195920  1.60000000  0.18195920  0.16449123  0.4075520  0.16449123\n3   0.11036383  0.18195920  1.60000000  0.10455256  0.1644912  0.40755199\n4   0.40755199  0.16449123  0.10455256  1.60000000  0.1819592  0.11036383\n5   0.16449123  0.40755199  0.16449123  0.18195920  1.6000000  0.18195920\n6   0.10455256  0.16449123  0.40755199  0.11036383  0.1819592  1.60000000\n7   0.15402514  0.13037946  0.09019122  0.40755199  0.1644912  0.10455256\n8   0.13037946  0.15402514  0.13037946  0.16449123  0.4075520  0.16449123\n9   0.09019122  0.13037946  0.15402514  0.10455256  0.1644912  0.40755199\n10  0.11036383  0.09807657  0.07293502  0.15402514  0.1303795  0.09019122\n11  0.09807657  0.11036383  0.09807657  0.13037946  0.1540251  0.13037946\n12  0.07293502  0.09807657  0.11036383  0.09019122  0.1303795  0.15402514\n1  19.60000000  1.27371439  0.77254683  4.09730834  1.1514386  0.73186793\n2   1.27371439 19.60000000  1.27371439  1.15143862  4.0973083  1.15143862\n3   0.77254683  1.27371439 19.60000000  0.73186793  1.1514386  4.09730834\n4   4.09730834  1.15143862  0.73186793 19.60000000  1.2737144  0.77254683\n5   1.15143862  4.09730834  1.15143862  1.27371439 19.6000000  1.27371439\n6   0.73186793  1.15143862  4.09730834  0.77254683  1.2737144 19.60000000\n7   1.07817595  0.91265624  0.63133852  4.09730834  1.1514386  0.73186793\n8   0.91265624  1.07817595  0.91265624  1.15143862  4.0973083  1.15143862\n9   0.63133852  0.91265624  1.07817595  0.73186793  1.1514386  4.09730834\n10  0.77254683  0.68653598  0.51054514  1.07817595  0.9126562  0.63133852\n11  0.68653598  0.77254683  0.68653598  0.91265624  1.0781759  0.91265624\n12  0.51054514  0.68653598  0.77254683  0.63133852  0.9126562  1.07817595\n             7          8           9          10          11          12\n1   0.15402514  0.1303795  0.09019122  0.11036383  0.09807657  0.07293502\n2   0.13037946  0.1540251  0.13037946  0.09807657  0.11036383  0.09807657\n3   0.09019122  0.1303795  0.15402514  0.07293502  0.09807657  0.11036383\n4   0.40755199  0.1644912  0.10455256  0.15402514  0.13037946  0.09019122\n5   0.16449123  0.4075520  0.16449123  0.13037946  0.15402514  0.13037946\n6   0.10455256  0.1644912  0.40755199  0.09019122  0.13037946  0.15402514\n7   1.60000000  0.1819592  0.11036383  0.40755199  0.16449123  0.10455256\n8   0.18195920  1.6000000  0.18195920  0.16449123  0.40755199  0.16449123\n9   0.11036383  0.1819592  1.60000000  0.10455256  0.16449123  0.40755199\n10  0.40755199  0.1644912  0.10455256  1.60000000  0.18195920  0.11036383\n11  0.16449123  0.4075520  0.16449123  0.18195920  1.60000000  0.18195920\n12  0.10455256  0.1644912  0.40755199  0.11036383  0.18195920  1.60000000\n1   1.07817595  0.9126562  0.63133852  0.77254683  0.68653598  0.51054514\n2   0.91265624  1.0781759  0.91265624  0.68653598  0.77254683  0.68653598\n3   0.63133852  0.9126562  1.07817595  0.51054514  0.68653598  0.77254683\n4   4.09730834  1.1514386  0.73186793  1.07817595  0.91265624  0.63133852\n5   1.15143862  4.0973083  1.15143862  0.91265624  1.07817595  0.91265624\n6   0.73186793  1.1514386  4.09730834  0.63133852  0.91265624  1.07817595\n7  19.60000000  1.2737144  0.77254683  4.09730834  1.15143862  0.73186793\n8   1.27371439 19.6000000  1.27371439  1.15143862  4.09730834  1.15143862\n9   0.77254683  1.2737144 19.60000000  0.73186793  1.15143862  4.09730834\n10  4.09730834  1.1514386  0.73186793 19.60000000  1.27371439  0.77254683\n11  1.15143862  4.0973083  1.15143862  1.27371439 19.60000000  1.27371439\n12  0.73186793  1.1514386  4.09730834  0.77254683  1.27371439 19.60000000\n\n$eigenvalues\n [1] 170.757770  41.552751  35.789227  34.908914  24.510435  23.141657\n [7]  21.502664  21.054148  20.045566  17.155834  16.885946  16.742421\n[13]  16.558737  15.211394  13.925990  13.854438  13.817106  11.689494\n[19]  10.694794   9.197652   7.675849   6.850996   6.411105   6.065114\n\n$corr\n[1] FALSE\n\n$normF\n[1] 5.678898e-13\n\n$iterations\n[1] 1\n\n$rel.tol\n[1] 3.312115e-15\n\n$converged\n[1] TRUE\n\nattr(,\"class\")\n[1] \"nearPD\"",
+    "crumbs": [
+      "<span class='chapter-number'>10</span>  <span class='chapter-title'>Simulación no condicional de un proceso Gaussiano bivariado</span>"
+    ]
+  },
+  {
+    "objectID": "SimuGaussBivSp.html#simulación-no-condicional",
+    "href": "SimuGaussBivSp.html#simulación-no-condicional",
+    "title": "10  Simulación no condicional de un proceso Gaussiano bivariado",
+    "section": "10.4 Simulación no condicional",
+    "text": "10.4 Simulación no condicional\n\n\nCódigo\nlibrary(mvtnorm)\nsim1=rmvnorm(1,mean=rep(0,2*nrow(coordenadas)), sigma=MAT_COV)\ndatos=cbind(coordenadas,z1=sim1[1:12],z2=sim1[13:24])",
+    "crumbs": [
+      "<span class='chapter-number'>10</span>  <span class='chapter-title'>Simulación no condicional de un proceso Gaussiano bivariado</span>"
+    ]
+  }
+]

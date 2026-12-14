@@ -1,0 +1,176 @@
+---
+title: "Geoestadística univariada espacial usando geoR"
+author: "Martha Bohorquez"
+format: html
+editor: visual
+---
+
+# Generación de mapas utilizando el método geoestadístico y el paquete geoR
+
+## Análisis geoestadístico de datos usando el paquete de R, geoR. Este permite una visualización de los datos en $R^3$, para este se necesita el paquete scatterplot3d
+
+```{r}
+library(geoR)
+library(scatterplot3d)
+```
+
+```{r}
+aquifer  <- read.table("datos/aquifer.txt", header = TRUE, dec = ",")
+aquiferg <- as.geodata(aquifer, coords.col = 1:2, data.col = 3,
+                       covar.col = 1:2)   # Este y Norte quedan como covariables
+plot(aquiferg)
+plot(aquiferg,scatter3d = T)
+plot(aquiferg,trend=~Este+Norte,scatter3d = T)
+plot(aquiferg,trend=~Este*Norte,scatter3d = T)
+plot(aquiferg,trend=~I(Este^2)+I(Norte^2),scatter3d = T)
+plot(aquiferg,trend=~I(Este^2),scatter3d = T)
+plot(aquiferg,trend=~I(Este^2)+Norte,scatter3d = T)
+```
+
+```{r}
+modelo1=lm(Profundidad~ Este + Norte,data=aquifer)
+summary(modelo1)
+modelo2=lm(Profundidad~ Este*Norte,data=aquifer)
+summary(modelo2)
+modelo3=lm(Profundidad~ I(Este^2)+I(Norte^2)+Este*Norte,data=aquifer)
+summary(modelo3)
+tendencia <- ~ Este + Norte
+```
+
+```{r}
+# Semivariograma empírico con esa tendencia
+v1 <- variog(aquiferg, trend = tendencia)
+#x11()
+plot(v1)
+ini <- c(sigmasq = max(v1$v), phi = max(v1$u)/2)
+#ini=eyefit(v1)
+```
+
+# Modelamiento del semivariograma usando mínimos cuadrados
+
+```{r}
+# Mínimos cuadrados
+v1 <- variog(aquiferg, trend = tendencia,max.dist = 150)
+v1_resist <- variog(aquiferg, trend = tendencia,max.dist = 150,estimator.type = "modulus")
+plot(v1)
+plot(v1_resist)
+v1fitMCP1 <- variofit(v1, ini.cov.pars = ini, cov.model = "exp")
+v1fitMCP2 <- variofit(v1, ini.cov.pars = ini, cov.model = "exp",wei="cressie")
+v1fitMCO <- variofit(v1, ini.cov.pars = ini, cov.model = "exp",wei="equal")
+v1fitMCP1
+v1fitMCP2
+v1fitMCO
+lines(v1fitMCP1, col = 2)
+lines(v1fitMCP2, col = 3)
+lines(v1fitMCO, col = 4)
+#Dist_Max=max(dist(aquifer[1:2]))
+
+```
+
+# Modelamiento del semivariograma usando máxima verosimilitud
+
+```{r}
+plot(v1)
+#plot(v1_resist)
+#eyefitIni <-eyefit(v1)
+v1fitMCP1_eye <- variofit(v1, ini.cov.pars =c(28900,14.5),nugget=12000,fix.nugget = T, cov.model = "wave")
+v1fitMCP1_eye
+v1fitMCO_eye <- variofit(v1, ini.cov.pars =c(28900,14.5),nugget=12000,fix.nugget = T, cov.model = "wave",wei="equal")
+v1fitMCO_eye
+v1fitMCP2_eye <- variofit(v1, ini.cov.pars =c(28900,14.5),nugget=12000,fix.nugget = T, cov.model = "wave",wei="cressie")
+plot(v1)
+lines(v1fitMCP1_eye, col = 2)
+lines(v1fitMCP2_eye, col = 3)
+lines(v1fitMCO_eye, col = 4)
+#v1fitMCP_eye <- variofit(v1, ini.cov.pars = ini_eye[[1]]$cov.pars, cov.model = ini_eye[[1]]$cov.model)
+#v1fitMCO_eye <- variofit(v1, ini.cov.pars = ini_eye[[1]]$cov.pars, cov.model = ini_eye[[1]]$cov.model,wei="equal")
+# Mínimos cuadrados
+#lines(v1fitMCP_eye, col = 4)
+#lines(v1fitMCO_eye, col = 5)
+```
+
+```{r}
+# Máxima verosimilitud (REML), misma tendencia
+v1fitML <- likfit(aquiferg, ini.cov.pars = ini, cov.model = "exp",
+                  fix.nugget = F, trend = tendencia, lik.method = "ML")
+v1fitML
+v1fitREML <- likfit(aquiferg, ini.cov.pars = ini, cov.model = "exp",
+                  fix.nugget = TRUE, trend = tendencia, lik.method = "REML")
+v1fitREML
+```
+
+```{r}
+# Máxima verosimilitud (REML), misma tendencia
+v1fitMLeye <- likfit(aquiferg,  ini.cov.pars =c(28900,14.5), cov.model = "wave",nugget=12000,fix.nugget = T, trend = tendencia, lik.method = "ML")
+v1fitMLeye
+v1fitREMLeye <- likfit(aquiferg,  ini.cov.pars =c(28900,14.5),cov.model = "wave",nugget=12000,fix.nugget = T, trend = tendencia, lik.method = "REML")
+v1fitREMLeye
+```
+
+```{r}
+#Grilla dentro del rango de los datos
+
+#configuración que dá una línea
+xpred  <- seq(-145, 113, len = 100)
+ypred  <- seq(9.4, 185,  len = 100)
+grillal<-cbind(Este=xpred,Norte=ypred)
+plot(grillal)
+
+#grilla de 100 datos
+xpred  <- seq(-145, 113, len = 10)
+ypred  <- seq(9.4, 185,  len = 10)
+grilla100<-expand.grid(Este=xpred,Norte=ypred)
+plot(grilla100)
+
+#grilla de 10000 datos
+grilla<-expand.grid(Este=xpred,Norte=ypred)
+Coordatos <- aquifer[1:2]
+Td  <- trend.spatial(~Este+Norte, aquiferg)
+Tl  <- trend.spatial(~Este+Norte, grilla)
+plot(grilla)
+```
+
+```{r}
+tendencia <- ~ Este + Norte
+
+dat <- data.frame(Este = aquiferg$coords[, 1], Norte = aquiferg$coords[, 2])
+X   <- model.matrix(tendencia, data = dat)
+Xl  <- model.matrix(tendencia, data = grilla)
+Td <- trend.spatial(X)
+Tl <- trend.spatial(Xl)
+p <- list(cov.model = v1fitMCP1_eye$cov.model,
+          sigmasq   = v1fitMCP1_eye$cov.pars[1],
+          phi       = v1fitMCP1_eye$cov.pars[2],
+          tausq     = v1fitMCP1_eye$nugget)
+```
+
+# Kriging: Predicción espacial univariada insesgada y de mínima varianza
+
+```{r}
+# Kriging universal
+Pred1 <- krige.conv(aquiferg, locations = grilla,
+          krige = krige.control(trend.d = Td, trend.l = Tl,
+                                cov.pars  = v1fitMCP1_eye$cov.pars,
+                                nugget    = v1fitMCP1_eye$nugget,
+                                cov.model = v1fitMCP1_eye$cov.model))
+```
+
+# Visualización de la predicción espacial univariada insesgada y de su respectiva varianza
+
+```{r}
+image(Pred1, main = "Predicción espacial")
+image(Pred1, values = sqrt(Pred1$krige.var),
+      main = "Raíz de la varianza del kriging")
+```
+
+# Validación cruzada
+
+```{r}
+cv <- xvalid(aquiferg, model = v1fitMCP1_eye)
+#cv <- xvalid(aquiferg, model = v1fitMCP1_eye,variog.obj = v1,reestimate = T) 
+# reestimate = FALSE: deja fijos los parámetros
+summary(cv)
+
+par(mfrow = c(2, 3))
+plot(cv)          # observado vs predicho, residuos, residuos estandarizados, etc.
+```

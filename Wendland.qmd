@@ -1,0 +1,670 @@
+---
+title: "El modelo de covarianza de Wendland"
+subtitle: "Teoría, estacionariedad, semivariograma y práctica en R"
+author: "Notas de clase: Estadística espacial"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: show
+    code-tools: true
+    df-print: kable
+    embed-resources: true
+    html-math-method: mathjax
+execute:
+  warning: false
+  message: false
+  cache: false
+---
+
+---
+
+---
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(fig.align = "center", fig.width = 7, fig.height = 4.5, dpi = 110)
+```
+
+# Motivación
+
+Los modelos de covarianza clásicos de la geoestadística (exponencial, gaussiano, Matérn) son **estrictamente positivos** para toda distancia: dos observaciones cualesquiera, por lejanas que estén, quedan correlacionadas. Con $n$ observaciones, la matriz de covarianza $\boldsymbol{\Sigma}$ es **densa**, y evaluar la verosimilitud o calcular el predictor kriging cuesta $O(n^3)$ operaciones y $O(n^2)$ de memoria.
+
+Las funciones de **Wendland** (Wendland, 1995) son funciones radiales **polinómicas a trozos, de soporte compacto** y **definidas positivas**: valen exactamente cero a partir de una distancia $\beta$. Con ellas, $\boldsymbol{\Sigma}$ es **dispersa** y se pueden usar factorizaciones de Cholesky dispersas. Además, a diferencia del modelo esférico (también de soporte compacto, pero válido solo hasta $\mathbb{R}^3$ y no diferenciable en el origen), la familia de Wendland permite **escoger la suavidad** y la **dimensión** de validez.
+
+La versión que hoy se usa en estadística es la **Wendland generalizada** (Gneiting, 2002; Zastavnyi y Trigub, 2002), estudiada a fondo por Bevilacqua, Faouzi, Furrer y Porcu (2019), que la conecta con el modelo de Matérn.
+
+# Definición
+
+## Notación
+
+Sea $\{Z(\mathbf{s}) : \mathbf{s} \in D \subset \mathbb{R}^d\}$ un campo aleatorio. Para un modelo **isotrópico** escribimos
+$$C(\mathbf{h}) = \sigma^2\,\varphi\!\left(\frac{\|\mathbf{h}\|}{\beta}\right),$$
+donde $\varphi:[0,\infty)\to\mathbb{R}$ es una correlación radial con $\varphi(0)=1$, $\sigma^2>0$ es la meseta parcial (varianza) y $\beta>0$ es un parámetro de escala. En los modelos de Wendland, $\beta$ es **el radio del soporte**: $C(\mathbf{h})=0$ si $\|\mathbf{h}\|\ge \beta$.
+
+## Caso base: funciones de Askey ($\kappa = 0$)
+
+La función truncada de potencia de Askey (1973) es
+$$\varphi_{\mu,0}(r) = (1-r)_+^{\mu}, \qquad (x)_+ = \max(x,0).$$
+Es definida positiva en $\mathbb{R}^d$ **si y solo si** $\mu \ge (d+1)/2$ (Askey, 1973; Zastavnyi, 2000). En particular, la función triangular $(1-r)_+$ es válida en $\mathbb{R}$ pero **no** en $\mathbb{R}^2$ (lo comprobamos numéricamente en la @sec-validez-num).
+
+## Wendland original $\varphi_{d,k}$
+
+Wendland (1995) construyó, para cada dimensión $d$ y cada entero $k\ge 0$, la función de **grado polinómico mínimo** que es definida positiva en $\mathbb{R}^d$ y de clase $C^{2k}$ en el origen. Con $\ell = \lfloor d/2\rfloor + k + 1$:
+
+| $k$ | $\varphi_{d,k}(r)$ para $0\le r<1$ (normalizada, $\varphi(0)=1$) | Suavidad en el origen |
+|:------------------------:|:--------------------|:------------------------:|
+| 0 | $(1-r)^{\ell}$ | $C^0$ |
+| 1 | $(1-r)^{\ell+1}\,\big[(\ell+1)r + 1\big]$ | $C^2$ |
+| 2 | $(1-r)^{\ell+2}\,\big[(\ell^2+4\ell+3)r^2 + (3\ell+6)r + 3\big]/3$ | $C^4$ |
+| 3 | $(1-r)^{\ell+3}\,\big[(\ell^3+9\ell^2+23\ell+15)r^3 + (6\ell^2+36\ell+45)r^2 + (15\ell+45)r + 15\big]/15$ | $C^6$ |
+
+y $\varphi_{d,k}(r)=0$ para $r\ge 1$. Por ejemplo, en $d=2$: $\varphi_{2,1}(r) = (1-r)_+^4(4r+1)$ y $\varphi_{2,2}(r) = (1-r)_+^6(35r^2+18r+3)/3$. Estas son las funciones que implementa `fields::Wendland()` (argumentos `dimension` y `k`).
+
+## Wendland generalizada $\varphi_{\mu,\kappa}$
+
+Para $\kappa>0$ y $\mu>0$ se define (Gneiting, 2002; Bevilacqua et al., 2019, ec. 1)
+$$\varphi_{\mu,\kappa}(r) =
+\begin{cases}
+\dfrac{1}{B(2\kappa,\mu+1)} \displaystyle\int_r^1 u\,(u^2-r^2)^{\kappa-1}(1-u)^{\mu}\,du, & 0\le r<1,\\[2ex]
+0, & r\ge 1,
+\end{cases}$$
+donde $B(\cdot,\cdot)$ es la función beta, y se toma $\varphi_{\mu,0}(r) = (1-r)_+^\mu$ (el caso de Askey). El modelo de covarianza es
+$$C(\mathbf{h}) = \sigma^2\,\varphi_{\mu,\kappa}\!\left(\|\mathbf{h}\|/\beta\right).$$
+
+**Parámetros**
+
+- $\beta>0$: **soporte** (alcance exacto). La correlación es cero para $\|\mathbf{h}\|\ge\beta$.
+- $\kappa\ge0$: **suavidad**. Hace el papel de $\nu-1/2$ en el modelo de Matérn.
+- $\mu$: parámetro de **forma**. Controla qué tan rápido cae la correlación dentro del soporte y en qué dimensiones el modelo es válido.
+- $\sigma^2$: varianza (meseta parcial); con pepita $\tau^2$, la meseta total es $\sigma^2+\tau^2$.
+
+**Formas cerradas** (Bevilacqua et al., 2019) para $0\le r<1$:
+$$\begin{aligned}
+\varphi_{\mu,0}(r) &= (1-r)^{\mu},\\
+\varphi_{\mu,1}(r) &= (1-r)^{\mu+1}\big(1+(\mu+1)r\big),\\
+\varphi_{\mu,2}(r) &= (1-r)^{\mu+2}\Big(1+(\mu+2)r+\tfrac{\mu^2+4\mu+3}{3}\,r^2\Big).
+\end{aligned}$$
+Para $\kappa$ entero, la Wendland original es el caso particular $\varphi_{d,k} = \varphi_{\mu,\kappa}$ con $\kappa=k$ y $\mu=\ell=\lfloor d/2\rfloor+k+1$, que es el menor entero que hace válida la función en $\mathbb{R}^d$. Para $\kappa$ no entero, $\varphi_{\mu,\kappa}$ se expresa con la función hipergeométrica de Gauss (Hubbert, 2012; véase también la documentación del modelo `GenWend` de GeoModels) o se calcula por integración numérica, como haremos en R.
+
+## Modelo completo con pepita
+
+$$C(\mathbf{h}) =
+\begin{cases}
+\tau^2 + \sigma^2, & \mathbf{h}=\mathbf{0},\\
+\sigma^2\,\varphi_{\mu,\kappa}(\|\mathbf{h}\|/\beta), & \mathbf{h}\ne\mathbf{0}.
+\end{cases}$$
+
+La anisotropía geométrica se incorpora reemplazando $\|\mathbf{h}\|$ por $\|\mathbf{A}\mathbf{h}\|$ con $\mathbf{A}$ invertible; el soporte pasa a ser un elipsoide y la validez se conserva.
+
+# Validez: ¿cuándo es una covarianza?
+
+## Condición de definida positiva
+
+**Teorema** (Zastavnyi y Trigub, 2002; Gneiting, 2002; Bevilacqua et al., 2019). Para $\kappa\ge0$, la función $\varphi_{\mu,\kappa}(\|\cdot\|)$ es definida positiva en $\mathbb{R}^d$ si y solo si
+$$\mu \;\ge\; \lambda(d,\kappa) := \frac{d+1}{2} + \kappa .$$
+
+Consecuencias prácticas:
+
+1.  **La validez depende de la dimensión.** Un modelo válido en $\mathbb{R}^d$ es válido en $\mathbb{R}^{d'}$ para todo $d'\le d$, pero no al revés. Si se tratan datos espacio-temporales como puntos de $\mathbb{R}^3$, o datos en 3D, hay que subir $\mu$.
+2.  **Valores mínimos de** $\mu$:
+
+|       | $\kappa=0$ | $\kappa=1$ | $\kappa=2$ | $\kappa=3$ |
+|-------|:----------:|:----------:|:----------:|:----------:|
+| $d=1$ |     1      |     2      |     3      |     4      |
+| $d=2$ |    1.5     |    2.5     |    3.5     |    4.5     |
+| $d=3$ |     2      |     3      |     4      |     5      |
+
+3.  En software que fija $\mu$ a partir de `dimension` (como `fields`), **el argumento `dimension` debe ser al menos la dimensión real de los datos**. `fields::wendland.cov()` lo toma de `ncol(x1)`, pero si se llama directamente `Wendland(d, dimension = 1, k = 1)` con datos en el plano, el modelo resultante ($\mu=2$) **no** es válido en $\mathbb{R}^2$.
+
+## Propiedades espectrales
+
+La densidad espectral (radial) de $\varphi_{\mu,\kappa}$ existe, es positiva bajo la condición anterior y decae como
+$$\widehat{\varphi}_{\mu,\kappa}(z) \asymp z^{-2\lambda} = z^{-(d+1+2\kappa)}, \qquad z\to\infty$$
+(Bevilacqua et al., 2019, Teorema 1). La densidad espectral de Matérn con suavidad $\nu$ decae como $z^{-(d+2\nu)}$. Las dos coinciden cuando
+$$\boxed{\;\nu = \kappa + \tfrac12\;}$$
+Esta es la razón de fondo de la analogía entre ambas familias.
+
+## Suavidad y comportamiento en el origen
+
+- Un campo gaussiano con covarianza $\varphi_{\mu,\kappa}$ es $k$ veces diferenciable en media cuadrática (y sus trayectorias son $k$ veces diferenciables) si y solo si $\kappa > k - 1/2$ (Bevilacqua et al., 2019).
+- $\kappa=0$: comportamiento **lineal** en el origen ($\varphi(r)\approx 1-\mu r$), como el exponencial ($\nu=1/2$). Trayectorias continuas pero no diferenciables.
+- $\kappa=1$: comportamiento **parabólico** en el origen, como Matérn con $\nu=3/2$; trayectorias una vez diferenciables.
+- $\kappa=2$: análogo a Matérn con $\nu=5/2$; dos veces diferenciables.
+
+## Relación con Matérn y con el modelo gaussiano
+
+- **Equivalencia de medidas gaussianas** (Bevilacqua et al., 2019, Teoremas 4 y 5). En $d=1,2,3$, con $\mu > \lambda(d,\kappa)+d/2$, dos modelos Wendland generalizados con el mismo $(\mu,\kappa)$ inducen medidas gaussianas equivalentes en dominios acotados si y solo si
+  $$\frac{\sigma_0^2}{\beta_0^{2\kappa+1}} = \frac{\sigma_1^2}{\beta_1^{2\kappa+1}} .$$
+  El **parámetro microergódico** es $\sigma^2/\beta^{2\kappa+1}$: bajo asintótica de dominio fijo (relleno), solo esa combinación se estima consistentemente, no $\sigma^2$ y $\beta$ por separado. Algo análogo ocurre con Matérn, cuyo parámetro microergódico es $\sigma^2/\alpha^{2\nu}$ (Zhang, 2004). Además, un Matérn con $\nu=\kappa+1/2$ y un Wendland generalizado son equivalentes cuando sus parámetros microergódicos coinciden salvo una constante que depende de $(\mu,\kappa)$. Por eso, la predicción kriging con uno u otro es asintóticamente igual de eficiente.
+- **Límite de Matérn.** Reescalando adecuadamente el soporte, $\varphi_{\mu,\kappa}$ converge al modelo de Matérn con $\nu=\kappa+1/2$ cuando $\mu\to\infty$ (Bevilacqua, Caamaño-Carrillo y Porcu, 2022). GeoModels implementa esta versión reescalada como `GenWend_Matern`.
+- **Límite gaussiano.** Con un reescalamiento apropiado, las funciones de Wendland convergen a la covarianza gaussiana cuando la suavidad tiende a infinito (Chernih, Sloan y Womersley, 2014).
+
+# Estacionariedad y semivariograma
+
+## Recordatorio
+
+- $Z$ es **estacionario de segundo orden** si $E[Z(\mathbf{s})]=m$ es constante y $\operatorname{Cov}(Z(\mathbf{s}),Z(\mathbf{s}+\mathbf{h}))=C(\mathbf{h})$ depende solo de $\mathbf{h}$. En particular, $\operatorname{Var}(Z(\mathbf{s}))=C(\mathbf{0})<\infty$.
+- $Z$ es **intrínsecamente estacionario** si $E[Z(\mathbf{s}+\mathbf{h})-Z(\mathbf{s})]=0$ y $\operatorname{Var}(Z(\mathbf{s}+\mathbf{h})-Z(\mathbf{s})) = 2\gamma(\mathbf{h})$ depende solo de $\mathbf{h}$.
+- Estacionario de segundo orden $\Rightarrow$ intrínseco, con $\gamma(\mathbf{h}) = C(\mathbf{0}) - C(\mathbf{h})$. El recíproco es falso: el movimiento browniano o el modelo potencia $\gamma(h)=b\,h^{\alpha}$, $0<\alpha<2$, son intrínsecos pero no tienen covarianza estacionaria.
+
+## ¿Cuándo es estacionario de segundo orden el modelo de Wendland?
+
+Un campo con covarianza de Wendland es estacionario de segundo orden **siempre que**:
+
+1.  la media sea constante, $E[Z(\mathbf{s})]=m$ (si hay tendencia, el modelo se aplica a los residuos $Z(\mathbf{s})-\mathbf{x}(\mathbf{s})^\top\boldsymbol\theta$);
+2.  los parámetros estén en la región admisible: $\sigma^2>0$, $\tau^2\ge0$, $\beta>0$, $\kappa\ge0$ y $\mu\ge (d+1)/2+\kappa$.
+
+En ese caso $C$ es acotada, con $C(\mathbf{0})=\sigma^2+\tau^2<\infty$, y define una covarianza estacionaria legítima en $\mathbb{R}^d$.
+
+## ¿Existe la semivarianza?
+
+**Sí, siempre que el modelo sea válido.** Como el proceso es estacionario de segundo orden, también es intrínseco, y
+$$\gamma(\mathbf{h}) =
+\begin{cases}
+0, & \mathbf{h}=\mathbf{0},\\[0.5ex]
+\tau^2 + \sigma^2\Big[1-\varphi_{\mu,\kappa}\big(\|\mathbf{h}\|/\beta\big)\Big], & 0<\|\mathbf{h}\|<\beta,\\[0.5ex]
+\tau^2 + \sigma^2, & \|\mathbf{h}\|\ge\beta.
+\end{cases}$$
+Por ejemplo, con $\kappa=1$:
+$$\gamma(h) = \tau^2 + \sigma^2\Big[1-(1-h/\beta)^{\mu+1}\big(1+(\mu+1)h/\beta\big)\Big],\qquad 0<h<\beta .$$
+
+Características del semivariograma:
+
+- Es **acotado** y alcanza la meseta $\tau^2+\sigma^2$ **exactamente** en $h=\beta$. El alcance es un alcance verdadero, como en el esférico, no un "alcance práctico" del 95 % como en el exponencial o el gaussiano.
+- El alcance práctico (donde $\gamma$ llega al 95 % de la meseta parcial) es menor que $\beta$ y disminuye al crecer $\mu$ (ver @sec-graficos).
+- Es monótono no decreciente, porque $\varphi_{\mu,\kappa}$ es no negativa y decreciente en $[0,1]$. **No** puede representar efecto agujero (correlaciones negativas).
+
+## ¿Hay casos en que el modelo sea solo intrínseco?
+
+**No.** Para ningún valor de los parámetros el modelo de Wendland da un proceso intrínseco que no sea estacionario de segundo orden. O es una covarianza válida (y entonces estacionario de segundo orden e intrínseco a la vez), o no es válido en ningún sentido. El argumento es el siguiente.
+
+**Proposición.** Sea $\varphi$ continua, con $\varphi(0)=1$ y soporte en $[0,1]$. Entonces $\gamma(\mathbf{h}) = \sigma^2\,[1-\varphi(\|\mathbf{h}\|/\beta)]$ es un semivariograma válido (condicionalmente definido negativo) en $\mathbb{R}^d$ si y solo si $\varphi(\|\cdot\|)$ es definida positiva en $\mathbb{R}^d$.
+
+*Esquema de la prueba.* ($\Leftarrow$) Si $\varphi$ es definida positiva, $\gamma = C(\mathbf 0)-C(\mathbf h)$ con $C=\sigma^2\varphi$. ($\Rightarrow$) $\gamma$ es acotado. Todo semivariograma acotado proviene de una covarianza estacionaria: $\gamma(\mathbf{h}) = C^*(\mathbf 0)-C^*(\mathbf h)$ con $C^*$ definida positiva (Gneiting, Sasvári y Schlather, 2001). Entonces $C^*(\mathbf h) = c + \sigma^2\varphi(\|\mathbf h\|/\beta)$ con $c = C^*(\mathbf 0)-\sigma^2$, y $C^*$ es constante e igual a $c$ para $\|\mathbf h\|\ge\beta$. El promedio de $C^*$ sobre bolas crecientes converge a la masa que su medida espectral $F^*$ pone en el origen, así que $c = F^*(\{\mathbf 0\})\ge0$. Al quitar ese átomo, $C^*-c = \sigma^2\varphi(\|\cdot\|/\beta)$ tiene medida espectral $F^*-c\,\delta_{\mathbf 0}\ge 0$, luego es definida positiva. $\square$
+
+**Interpretación**
+
+- Si $\mu < (d+1)/2+\kappa$, la función **no** es covarianza en $\mathbb{R}^d$ y $1-\varphi$ **tampoco** es semivariograma válido: puede dar varianzas negativas de combinaciones lineales y matrices de kriging no invertibles.
+- El carácter "solo intrínseco" aparece cuando el semivariograma **no está acotado**. Un Wendland, por construcción, está acotado.
+- En la práctica, la estacionariedad solo intrínseca puede aparecer en tres situaciones relacionadas, que **no** son propiedades del modelo de Wendland en sí:
+  1.  un **modelo anidado** con una componente no acotada, por ejemplo $\gamma(h) = \tau^2 + \sigma^2[1-\varphi_{\mu,\kappa}(h/\beta)] + b\,h^{\alpha}$, que es intrínseco pero no estacionario de segundo orden;
+  2.  una **tendencia no modelada**: el semivariograma empírico crece sin estabilizarse y un Wendland (como cualquier modelo con meseta) ajusta mal; se deben modelar la tendencia o usar un modelo no acotado;
+  3.  el marco de funciones aleatorias intrínsecas de orden $k$ (covarianzas generalizadas), que es otro contexto.
+
+## Resumen
+
+| Situación | ¿Covarianza válida? | ¿Semivariograma? | Estacionariedad |
+|----------------|:------------------:|:------------------:|----------------|
+| $\mu\ge\frac{d+1}{2}+\kappa$, media constante | Sí | Sí, $\gamma=C(\mathbf0)-C(\mathbf h)$, meseta en $\beta$ | Segundo orden (luego intrínseca) |
+| $\mu\ge\frac{d+1}{2}+\kappa$, media con tendencia | Sí, para los residuos | Sí, de los residuos | Segundo orden de los residuos |
+| $\mu<\frac{d+1}{2}+\kappa$ | No | No | Ninguna: modelo inválido en $\mathbb{R}^d$ |
+| Wendland + componente no acotada ($b h^\alpha$) | No | Sí | Solo intrínseca |
+
+# Ventajas
+
+1.  **Matrices dispersas.** Si $\beta$ es pequeño frente al diámetro del dominio, la fracción de entradas no nulas de $\boldsymbol\Sigma$ es aproximadamente $\pi\beta^2/|D|$ en 2D. La factorización de Cholesky dispersa (por ejemplo con `spam`; Furrer y Sain, 2010) reduce mucho el tiempo y la memoria de la verosimilitud y del kriging.
+2.  **Alcance interpretable.** $\beta$ es la distancia a partir de la cual dos observaciones son no correlacionadas (independientes, si el campo es gaussiano).
+3.  **Suavidad controlable** con $\kappa$, en paralelo con Matérn ($\nu=\kappa+1/2$), y evaluación barata, porque son polinomios y no requieren funciones de Bessel.
+4.  **Riqueza teórica.** Incluye a Askey ($\kappa=0$) y tiene a Matérn y al gaussiano como límites. Es equivalente a Matérn en el sentido de medidas gaussianas, con predicción asintóticamente eficiente.
+5.  **Taper de covarianza.** El producto de dos covarianzas válidas es válido (producto de Schur). Multiplicar un Matérn por un Wendland da una covarianza dispersa que aproxima la original (Furrer, Genton y Nychka, 2006; Kaufman, Schervish y Nychka, 2008). El Wendland es el taper estándar.
+6.  **Kriging local natural.** La predicción en $\mathbf s_0$ solo usa directamente los datos a distancia menor que $\beta$ en el vector de covarianzas.
+
+# Inconvenientes
+
+1.  **El soporte compacto puede ser irreal.** Muchos fenómenos tienen correlación débil pero no nula a grandes distancias. Si $\beta$ es pequeño, el kriging vuelve a la media lejos de los datos y se pierde información.
+2.  **Compromiso entre dispersión y ajuste.** Las ganancias computacionales exigen $\beta$ pequeño; si la estimación da un $\beta$ grande, la matriz es densa y se pierde la ventaja. Cambiar $\beta$ en la optimización cambia el patrón de dispersión, lo que hace irregular el costo computacional.
+3.  **Validez dependiente de la dimensión.** $\mu$ debe satisfacer $\mu\ge (d+1)/2+\kappa$. Un modelo ajustado en 2D no sirve sin más en 3D o en espacio-tiempo.
+4.  **Identificabilidad débil.** En dominio fijo, $\sigma^2$ y $\beta$ no se estiman consistentemente por separado; solo $\sigma^2/\beta^{2\kappa+1}$. La verosimilitud tiene una **cresta** (lo vemos en la @sec-cresta). Además, $\mu$ y $\beta$ se compensan: un $\mu$ mayor hace caer la correlación más rápido, como un $\beta$ menor. En la práctica se suelen **fijar** $\kappa$ y $\mu$ y estimar $\sigma^2$, $\beta$ y $\tau^2$.
+5.  **No negativa y monótona.** No modela correlaciones negativas, efecto agujero ni periodicidad.
+6.  **Comportamiento en el origen discreto en la versión original.** Con $\varphi_{d,k}$ solo se escoge $k$ entero. La versión generalizada permite $\kappa$ real, pero para $\kappa$ no entero requiere hipergeométricas o integración numérica.
+7.  **Software y parametrizaciones heterogéneas.** `gstat` no incluye el modelo. `fields` usa la Wendland original (`aRange` = soporte, `k`, `dimension`). GeoModels usa `scale`, `smooth` ($\kappa$) y `power2` ($\mu$). `RandomFields` (retirado de CRAN) parametriza `RMgengneiting` con un $\mu$ desplazado. Hay que revisar siempre qué significa cada parámetro.
+
+# Práctica en R
+
+Paquetes usados: `fields`, `spam`, `gstat` y `ggplot2`. Al final se muestra cómo hacerlo en GeoModels.
+
+```{r}
+#| label: paquetes
+library(fields)
+library(spam)
+library(gstat)
+library(ggplot2)
+set.seed(20261214)
+```
+
+## Implementación de la Wendland generalizada
+
+```{r}
+#| label: funciones
+# Correlación Wendland generalizada phi_{mu,kappa}(r), r = h / beta
+gw_cor <- function(r, mu, kappa) {
+  r <- abs(r)
+  out <- numeric(length(r))
+  s <- r < 1
+  x <- r[s]
+  if (kappa == 0) {
+    out[s] <- (1 - x)^mu
+  } else if (kappa == 1) {
+    out[s] <- (1 - x)^(mu + 1) * (1 + (mu + 1) * x)
+  } else if (kappa == 2) {
+    out[s] <- (1 - x)^(mu + 2) * (1 + (mu + 2) * x + (mu^2 + 4 * mu + 3) * x^2 / 3)
+  } else {
+    # Caso general (kappa real): integración numérica de la definición
+    out[s] <- vapply(x, function(ri) {
+      integrate(function(u) u * (u^2 - ri^2)^(kappa - 1) * (1 - u)^mu,
+                lower = ri, upper = 1, rel.tol = 1e-10)$value
+    }, numeric(1)) / beta(2 * kappa, mu + 1)
+  }
+  dim(out) <- dim(r)
+  out
+}
+
+# Covarianza y semivariograma con pepita
+gw_cov <- function(h, sigma2, beta, mu, kappa, tau2 = 0) {
+  sigma2 * gw_cor(h / beta, mu, kappa) + tau2 * (h == 0)
+}
+gw_vario <- function(h, sigma2, beta, mu, kappa, tau2 = 0) {
+  ifelse(h == 0, 0, tau2 + sigma2 * (1 - gw_cor(h / beta, mu, kappa)))
+}
+```
+
+Comprobamos las formas cerradas contra la integral y contra `fields::Wendland()`. La Wendland original $\varphi_{d,k}$ corresponde a $\mu=\lfloor d/2\rfloor+k+1$:
+
+```{r}
+#| label: verificacion
+r <- seq(0, 1.2, by = 0.01)
+gw_integral <- function(r, mu, kappa) {
+  vapply(r, function(ri) if (ri >= 1) 0 else
+    integrate(function(u) u * (u^2 - ri^2)^(kappa - 1) * (1 - u)^mu, ri, 1,
+              rel.tol = 1e-10)$value, numeric(1)) / beta(2 * kappa, mu + 1)
+}
+data.frame(
+  comparacion = c("forma cerrada vs integral (mu=4, kappa=1)",
+                  "forma cerrada vs integral (mu=5, kappa=2)",
+                  "fields::Wendland(dimension=2, k=1) vs GW(mu=3, kappa=1)",
+                  "fields::Wendland(dimension=2, k=2) vs GW(mu=4, kappa=2)",
+                  "fields::Wendland(dimension=3, k=1) vs GW(mu=3, kappa=1)"),
+  max_dif_abs = c(max(abs(gw_cor(r, 4, 1) - gw_integral(r, 4, 1))),
+                  max(abs(gw_cor(r, 5, 2) - gw_integral(r, 5, 2))),
+                  max(abs(gw_cor(r, 3, 1) - Wendland(r, aRange = 1, dimension = 2, k = 1))),
+                  max(abs(gw_cor(r, 4, 2) - Wendland(r, aRange = 1, dimension = 2, k = 2))),
+                  max(abs(gw_cor(r, 3, 1) - Wendland(r, aRange = 1, dimension = 3, k = 1))))
+)
+```
+
+## Gráficos de covarianza y semivariograma {#sec-graficos}
+
+```{r}
+#| label: graficos-kappa
+#| fig-cap: "Correlación de Wendland generalizada con soporte beta = 1. Izquierda: efecto de la suavidad kappa (mu en el mínimo válido para d = 2). Derecha: efecto de mu con kappa = 1."
+h <- seq(0, 1.2, length.out = 400)
+d <- 2
+df_k <- do.call(rbind, lapply(0:3, function(k) {
+  mu <- (d + 1) / 2 + k
+  data.frame(h = h, rho = gw_cor(h, mu, k),
+             modelo = sprintf("kappa = %d, mu = %.1f", k, mu))
+}))
+df_mu <- do.call(rbind, lapply(c(2.5, 4, 6, 10), function(mu) {
+  data.frame(h = h, rho = gw_cor(h, mu, 1), modelo = sprintf("mu = %g", mu))
+}))
+p1 <- ggplot(df_k, aes(h, rho, colour = modelo)) + geom_line(linewidth = 0.9) +
+  labs(x = "h / beta", y = "correlación", colour = NULL, title = "Variando kappa") +
+  theme_minimal() + theme(legend.position = "bottom") +
+  guides(colour = guide_legend(ncol = 2))
+p2 <- ggplot(df_mu, aes(h, rho, colour = modelo)) + geom_line(linewidth = 0.9) +
+  labs(x = "h / beta", y = "correlación", colour = NULL, title = "Variando mu (kappa = 1)") +
+  theme_minimal() + theme(legend.position = "bottom")
+if (requireNamespace("patchwork", quietly = TRUE)) {
+  patchwork::wrap_plots(p1, p2)
+} else {
+  print(p1); print(p2)
+}
+```
+
+El semivariograma con pepita $\tau^2=0.2$, meseta parcial $\sigma^2=1$ y soporte $\beta=10$ alcanza la meseta exactamente en $h=\beta$:
+
+```{r}
+#| label: semivariograma
+#| fig-cap: "Semivariogramas de Wendland (kappa = 0, 1, 2; mu mínimo para d = 2) con tau2 = 0.2, sigma2 = 1, beta = 10. La línea punteada marca el soporte."
+hh <- seq(0, 14, length.out = 500)
+df_v <- do.call(rbind, lapply(0:2, function(k) {
+  data.frame(h = hh, gamma = gw_vario(hh, sigma2 = 1, beta = 10, mu = 1.5 + k,
+                                      kappa = k, tau2 = 0.2),
+             modelo = paste0("kappa = ", k))
+}))
+ggplot(df_v, aes(h, gamma, colour = modelo)) +
+  geom_line(linewidth = 0.9) +
+  geom_vline(xintercept = 10, linetype = "dotted") +
+  geom_hline(yintercept = 1.2, linetype = "dashed", colour = "grey50") +
+  annotate("point", x = 0, y = 0) +
+  labs(x = "distancia h", y = expression(gamma(h)), colour = NULL) +
+  theme_minimal()
+```
+
+**Alcance práctico frente a soporte.** Distancia, como fracción de $\beta$, en la que la correlación cae a 0.05:
+
+```{r}
+#| label: alcance-practico
+alc <- function(mu, kappa) uniroot(function(x) gw_cor(x, mu, kappa) - 0.05, c(1e-6, 1 - 1e-9))$root
+tab <- expand.grid(mu = c(2.5, 3.5, 4, 6, 10), kappa = 0:2)
+tab <- subset(tab, mu >= 1.5 + kappa)   # validez en d = 2
+tab$alcance_practico_sobre_beta <- round(mapply(alc, tab$mu, tab$kappa), 3)
+tab
+```
+
+Al crecer $\mu$, el alcance práctico se aleja del soporte $\beta$. Por eso $\mu$ y $\beta$ se compensan entre sí.
+
+## Comparación con Matérn ($\nu=\kappa+1/2$)
+
+Ajustamos por mínimos cuadrados el rango de un Matérn con $\nu = 3/2$ a una Wendland con $\kappa=1$:
+
+```{r}
+#| label: matern
+#| fig-cap: "Wendland generalizada (kappa = 1, mu = 4, beta = 1) y el Matérn con nu = 3/2 más cercano."
+hm <- seq(0, 1.5, length.out = 300)
+w <- gw_cor(hm, mu = 4, kappa = 1)
+obj <- function(a) sum((fields::Matern(hm, range = a, smoothness = 1.5) - w)^2)
+a_opt <- optimize(obj, c(0.01, 1))$minimum
+df_m <- rbind(data.frame(h = hm, rho = w, modelo = "Wendland (kappa=1, mu=4)"),
+              data.frame(h = hm, rho = fields::Matern(hm, range = a_opt, smoothness = 1.5),
+                         modelo = sprintf("Matérn (nu=1.5, rango=%.3f)", a_opt)))
+ggplot(df_m, aes(h, rho, colour = modelo)) + geom_line(linewidth = 0.9) +
+  labs(x = "h", y = "correlación", colour = NULL) + theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+## Validez: comprobación numérica {#sec-validez-num}
+
+Con 400 nodos de una malla regular en $[0,1]^2$ calculamos el menor valor propio de la matriz de correlación. La función triangular de Askey ($\kappa=0$, $\mu=1$) es válida en $\mathbb{R}$ pero no en $\mathbb{R}^2$. Con $\mu=1.5$ sí es válida:
+
+```{r}
+#| label: validez
+malla <- as.matrix(expand.grid(seq(0, 1, length.out = 20), seq(0, 1, length.out = 20)))
+D <- fields::rdist(malla)
+min_eig <- function(M) min(eigen(M, symmetric = TRUE, only.values = TRUE)$values)
+res <- expand.grid(beta = c(0.2, 0.3, 0.5), mu = c(1, 1.5))
+res$min_valor_propio <- mapply(function(b, m) min_eig(gw_cor(D / b, m, 0)), res$beta, res$mu)
+res$valida_en_R2 <- res$mu >= 1.5
+res
+```
+
+Valores propios negativos implican que existe una combinación lineal $\sum a_i Z(\mathbf{s}_i)$ con "varianza" negativa. Por tanto, ni $\varphi$ es covarianza ni $1-\varphi$ es semivariograma en $\mathbb{R}^2$, como dice la proposición de la sección anterior.
+
+## Dispersión y costo computacional
+
+```{r}
+#| label: dispersion
+# Matriz de covarianza dispersa de Wendland con spam
+cov_gw_spam <- function(x, sigma2, beta, mu, kappa, tau2 = 0) {
+  S <- spam::nearest.dist(x, delta = beta, upper = NULL)   # solo pares con h < beta
+  S@entries <- sigma2 * gw_cor(S@entries / beta, mu, kappa)
+  S + spam::diag.spam(sigma2 + tau2, nrow(x)) - spam::diag.spam(diag(S))
+}
+
+n <- 3000
+xg <- cbind(runif(n), runif(n))
+S_disp <- cov_gw_spam(xg, sigma2 = 1, beta = 0.05, mu = 4, kappa = 1, tau2 = 0.1)
+S_dens <- as.matrix(S_disp)
+stopifnot(all(diag(S_dens) == 1.1))
+
+c(n = n,
+  porcentaje_no_nulos = round(100 * length(S_disp@entries) / n^2, 2),
+  tiempo_chol_denso_s = unname(system.time(chol(S_dens))["elapsed"]),
+  tiempo_chol_disperso_s = unname(system.time(spam::chol(S_disp))["elapsed"]))
+```
+
+```{r}
+#| label: patron
+#| fig-cap: "Patrón de entradas no nulas de la matriz de covarianza (primeras 400 filas y columnas, puntos ordenados por la primera coordenada)."
+ord <- order(xg[, 1])[1:400]
+spam::display(S_disp[ord, ord])
+```
+
+## Simulación de un campo gaussiano
+
+Simulamos $n=1000$ sitios en $[0,1]^2$ con media $m=5$, $\sigma^2=1$, $\beta=0.15$, $\kappa=1$, $\mu=4$ (válido en $d=2$, pues $4\ge 2.5$) y pepita $\tau^2=0.1$, usando la factorización de Cholesky dispersa de `spam::rmvnorm.spam()`:
+
+```{r}
+#| label: simulacion
+#| fig-cap: "Campo simulado con covarianza de Wendland generalizada."
+n <- 1000
+x <- cbind(runif(n), runif(n))
+verd <- list(m = 5, sigma2 = 1, beta = 0.15, mu = 4, kappa = 1, tau2 = 0.1)
+Sig <- cov_gw_spam(x, verd$sigma2, verd$beta, verd$mu, verd$kappa, verd$tau2)
+z <- as.vector(verd$m + spam::rmvnorm.spam(1, Sigma = Sig))
+datos <- data.frame(x = x[, 1], y = x[, 2], z = z)
+
+ggplot(datos, aes(x, y, colour = z)) + geom_point(size = 1.6) +
+  scale_colour_viridis_c() + coord_equal() + theme_minimal()
+```
+
+## Semivariograma empírico y ajuste por mínimos cuadrados ponderados
+
+`gstat` calcula el semivariograma empírico, pero no trae el modelo de Wendland entre sus `vgm()`. Por eso lo ajustamos con `optim()`, usando los pesos de Cressie, $N_j/\gamma(h_j;\boldsymbol\theta)^2$. Fijamos $\kappa=1$ y $\mu=4$:
+
+```{r}
+#| label: variograma
+#| fig-cap: "Semivariograma empírico (puntos), modelo ajustado (línea continua) y verdadero (línea discontinua)."
+ve <- gstat::variogram(z ~ 1, locations = ~ x + y, data = datos, cutoff = 0.4, width = 0.02)
+
+wls <- function(lpar, ve, mu, kappa) {
+  p <- exp(lpar)  # (sigma2, beta, tau2) > 0
+  g <- gw_vario(ve$dist, p[1], p[2], mu, kappa, p[3])
+  sum(ve$np * ((ve$gamma - g) / g)^2)
+}
+aj_wls <- optim(log(c(var(z), 0.2, 0.05)), wls, ve = ve, mu = 4, kappa = 1)
+par_wls <- setNames(exp(aj_wls$par), c("sigma2", "beta", "tau2"))
+round(par_wls, 4)
+
+hv <- seq(0.001, 0.4, length.out = 300)
+ggplot(ve, aes(dist, gamma)) + geom_point() +
+  geom_line(data = data.frame(dist = hv, gamma = gw_vario(hv, par_wls[1], par_wls[2], 4, 1, par_wls[3])),
+            colour = "steelblue", linewidth = 1) +
+  geom_line(data = data.frame(dist = hv, gamma = gw_vario(hv, verd$sigma2, verd$beta, 4, 1, verd$tau2)),
+            colour = "firebrick", linetype = "dashed") +
+  labs(x = "distancia", y = expression(hat(gamma)(h))) + theme_minimal()
+```
+
+## Máxima verosimilitud con matrices dispersas
+
+La log-verosimilitud gaussiana, perfilando la media por mínimos cuadrados generalizados, es
+$$\ell(\boldsymbol\theta) = -\tfrac12\Big[\log|\boldsymbol\Sigma_{\boldsymbol\theta}| + (\mathbf z-\hat m\mathbf 1)^\top\boldsymbol\Sigma_{\boldsymbol\theta}^{-1}(\mathbf z-\hat m\mathbf 1) + n\log 2\pi\Big],$$
+con $\hat m = (\mathbf 1^\top\boldsymbol\Sigma^{-1}\mathbf z)/(\mathbf 1^\top\boldsymbol\Sigma^{-1}\mathbf 1)$. Con `spam` el Cholesky es disperso y $\log|\boldsymbol\Sigma| = 2\log|\mathbf R|$:
+
+```{r}
+#| label: mle
+nll_gw <- function(lpar, x, z, mu, kappa) {
+  p <- exp(lpar)  # sigma2, beta, tau2
+  S <- cov_gw_spam(x, p[1], p[2], mu, kappa, p[3])
+  R <- tryCatch(spam::chol(S), error = function(e) NULL)
+  if (is.null(R)) return(1e10)
+  sol <- function(b) backsolve(R, forwardsolve(R, b))
+  one <- rep(1, length(z))
+  Si1 <- sol(one); Siz <- sol(z)
+  m_hat <- sum(Siz) / sum(Si1)
+  e <- z - m_hat
+  q <- sum(e * sol(e))
+  logdet <- 2 * as.numeric(determinant(R)$modulus)
+  0.5 * (logdet + q + length(z) * log(2 * pi))
+}
+
+# Verificación con la versión densa en un subconjunto pequeño
+idx <- 1:200
+lp0 <- log(c(1, 0.15, 0.1))
+S0 <- as.matrix(cov_gw_spam(x[idx, ], 1, 0.15, 4, 1, 0.1))
+one <- rep(1, 200); Si <- solve(S0)
+m0 <- sum(Si %*% z[idx]) / sum(Si); e0 <- z[idx] - m0
+nll_denso <- 0.5 * (determinant(S0)$modulus + sum(e0 * (Si %*% e0)) + 200 * log(2 * pi))
+c(disperso = nll_gw(lp0, x[idx, ], z[idx], 4, 1), denso = as.numeric(nll_denso))
+
+t_mle <- system.time(
+  aj_ml <- optim(log(par_wls), nll_gw, x = x, z = z, mu = 4, kappa = 1,
+                 control = list(maxit = 500))
+)
+par_ml <- setNames(exp(aj_ml$par), c("sigma2", "beta", "tau2"))
+rbind(verdadero = c(sigma2 = verd$sigma2, beta = verd$beta, tau2 = verd$tau2),
+      MCP = par_wls, MV = par_ml) |> round(4)
+cat("Tiempo de la optimización por MV:", round(t_mle["elapsed"], 1), "s\n")
+```
+
+## Cresta de la verosimilitud: el parámetro microergódico {#sec-cresta}
+
+Fijando $\tau^2$ en su estimación, evaluamos la log-verosimilitud en una malla de $(\sigma^2,\beta)$. La curva $\sigma^2/\beta^{3} = \hat\sigma^2/\hat\beta^{3}$ (con $2\kappa+1=3$) marca la dirección de la cresta:
+
+```{r}
+#| label: cresta
+#| fig-cap: "Log-verosimilitud perfil (relativa al máximo de la malla) en (sigma2, beta). La línea blanca es la curva de parámetro microergódico constante."
+s2_g <- seq(0.4, 2.5, length.out = 22)
+b_g  <- seq(0.08, 0.30, length.out = 22)
+malla_ml <- expand.grid(sigma2 = s2_g, beta = b_g)
+malla_ml$loglik <- -mapply(function(s2, b) nll_gw(log(c(s2, b, par_ml["tau2"])), x, z, 4, 1),
+                           malla_ml$sigma2, malla_ml$beta)
+malla_ml$rel <- pmax(malla_ml$loglik - max(malla_ml$loglik), -30)
+micro <- par_ml["sigma2"] / par_ml["beta"]^3
+curva <- data.frame(beta = b_g, sigma2 = micro * b_g^3)
+curva <- subset(curva, sigma2 >= min(s2_g) & sigma2 <= max(s2_g))
+
+ggplot(malla_ml, aes(beta, sigma2)) +
+  geom_raster(aes(fill = rel), interpolate = TRUE) +
+  geom_contour(aes(z = rel), breaks = c(-2, -5, -10), colour = "grey20") +
+  geom_line(data = curva, colour = "white", linewidth = 1) +
+  annotate("point", x = par_ml["beta"], y = par_ml["sigma2"], colour = "red", size = 2) +
+  scale_fill_viridis_c(name = "logL rel.") +
+  labs(x = expression(beta), y = expression(sigma^2)) + theme_minimal()
+```
+
+Los contornos se alargan a lo largo de la curva $\sigma^2\propto\beta^{2\kappa+1}$. Combinaciones de $(\sigma^2,\beta)$ muy distintas tienen verosimilitudes parecidas. La cantidad bien determinada es el parámetro microergódico:
+
+```{r}
+#| label: microergodico
+c(verdadero = verd$sigma2 / verd$beta^3,
+  MCP = unname(par_wls["sigma2"] / par_wls["beta"]^3),
+  MV = unname(par_ml["sigma2"] / par_ml["beta"]^3)) |> round(1)
+```
+
+## Kriging ordinario con matrices dispersas
+
+El predictor es $\hat Z(\mathbf s_0) = \hat m + \mathbf c_0^\top\boldsymbol\Sigma^{-1}(\mathbf z-\hat m\mathbf 1)$. El vector $\mathbf c_0$ también es disperso, porque solo los datos con $\|\mathbf s_0-\mathbf s_i\|<\beta$ aportan.
+
+```{r}
+#| label: kriging
+#| fig-cap: "Predicción kriging con el modelo de Wendland estimado por máxima verosimilitud."
+krige_gw <- function(x, z, x0, sigma2, beta, mu, kappa, tau2) {
+  S <- cov_gw_spam(x, sigma2, beta, mu, kappa, tau2)
+  R <- spam::chol(S)
+  sol <- function(b) backsolve(R, forwardsolve(R, b))
+  one <- rep(1, length(z))
+  m_hat <- sum(sol(z)) / sum(sol(one))
+  C0 <- spam::nearest.dist(x0, x, delta = beta, upper = NULL)
+  C0@entries <- sigma2 * gw_cor(C0@entries / beta, mu, kappa)
+  as.vector(m_hat + C0 %*% sol(z - m_hat))
+}
+g0 <- as.matrix(expand.grid(x = seq(0, 1, length.out = 100), y = seq(0, 1, length.out = 100)))
+pred <- krige_gw(x, z, g0, par_ml["sigma2"], par_ml["beta"], 4, 1, par_ml["tau2"])
+ggplot(data.frame(g0, pred = pred), aes(x, y, fill = pred)) + geom_raster() +
+  scale_fill_viridis_c(name = "predicción") + coord_equal() + theme_minimal()
+```
+
+Con `fields` se obtiene lo mismo para la Wendland original. `wendland.cov` toma la dimensión de los datos, así que en 2D con `k = 1` usa $\mu=3$:
+
+```{r}
+#| label: fields-mkrig
+aj_f <- fields::mKrig(x, z, cov.function = "wendland.cov",
+                      cov.args = list(aRange = 0.15, k = 1),
+                      lambda = 0.1, m = 1)  # lambda = tau2 / sigma2; m = 1: media constante
+pred_f <- predict(aj_f, xnew = g0)
+cor(pred, pred_f)
+```
+
+## El Wendland como taper de covarianza
+
+Multiplicamos un Matérn ($\nu=1$, rango 0.1) por un Wendland ($k=1$, soporte 0.3). El producto sigue siendo una covarianza válida (producto de Schur) y produce una matriz dispersa:
+
+```{r}
+#| label: taper
+#| fig-cap: "Matérn original, taper de Wendland y covarianza afilada (producto)."
+ht <- seq(0, 0.5, length.out = 400)
+mat <- fields::Matern(ht, range = 0.1, smoothness = 1)
+tap <- fields::Wendland(ht, aRange = 0.3, dimension = 2, k = 1)
+df_t <- rbind(data.frame(h = ht, valor = mat, curva = "Matérn"),
+              data.frame(h = ht, valor = tap, curva = "Taper Wendland"),
+              data.frame(h = ht, valor = mat * tap, curva = "Matérn x Wendland"))
+ggplot(df_t, aes(h, valor, colour = curva)) + geom_line(linewidth = 0.9) +
+  labs(x = "h", y = "correlación", colour = NULL) + theme_minimal() +
+  theme(legend.position = "bottom")
+
+Ct <- fields::stationary.taper.cov(xg, Covariance = "Matern", smoothness = 1, aRange = 0.1,
+                                   Taper = "Wendland",
+                                   Taper.args = list(k = 1, dimension = 2, aRange = 0.3))
+c(clase = class(Ct), porcentaje_no_nulos = round(100 * length(Ct@entries) / nrow(xg)^2, 2))
+```
+
+Para que la estimación y la predicción con taper conserven buenas propiedades, el taper debe ser **más suave** que la covarianza que se afila (Furrer, Genton y Nychka, 2006). Con Matérn $\nu$, se pide un Wendland con $\kappa>\nu-1/2$.
+
+## Otros paquetes
+
+**GeoModels** (Bevilacqua y Morales-Oñate) implementa la Wendland generalizada como `corrmodel = "GenWend"`, con parámetros `smooth` ($\kappa$), `power2` ($\mu$) y `scale` (soporte $\beta$), los casos `Wend0`, `Wend1` y `Wend2`, y la versión reescalada `GenWend_Matern`. Permite matrices dispersas (`sparse = TRUE`) y verosimilitud compuesta. Ejemplo, no ejecutado al preparar estas notas:
+
+```{r}
+#| label: geomodels
+#| eval: false
+library(GeoModels)
+# Correlación y semivariograma
+GeoCorrFct(x = seq(0, 0.3, length.out = 100), corrmodel = "GenWend",
+           param = list(sill = 1, nugget = 0, scale = 0.15, smooth = 1, power2 = 4),
+           covariance = TRUE, variogram = TRUE)
+# Ajuste por máxima verosimilitud con kappa y mu fijos
+fit <- GeoFit(data = z, coordx = x, corrmodel = "GenWend",
+              likelihood = "Full", type = "Standard", sparse = TRUE,
+              start = list(mean = 5, sill = 1, scale = 0.15, nugget = 0.1),
+              fixed = list(smooth = 1, power2 = 4))
+fit
+```
+
+**RandomFields** fue retirado de CRAN, pero puede estar instalado desde versiones anteriores. Su modelo `RMgengneiting(kappa, mu)` usa un $\mu$ desplazado respecto al de Bevilacqua et al. (2019): $\mu_{\text{GW}} = \mu_{\text{RF}} + \kappa + 1/2$. Lo verificamos si el paquete está disponible:
+
+```{r}
+#| label: randomfields
+if (requireNamespace("RandomFields", quietly = TRUE)) {
+  suppressMessages(library(RandomFields))
+  RFoptions(install = "no")
+  rr <- seq(0, 1.1, by = 0.05)
+  sapply(0:3, function(k) max(abs(RFcov(RMgengneiting(kappa = k, mu = 1), rr) -
+                                    gw_cor(rr, 1 + k + 0.5, k))))
+} else {
+  "RandomFields no está instalado."
+}
+```
+
+# Guía rápida de uso
+
+1.  Revise el semivariograma empírico: si **no se estabiliza**, no use un modelo con meseta (Wendland incluido) sin antes modelar la tendencia.
+2.  Fije $\kappa$ según la suavidad esperada: 0 para un comportamiento tipo exponencial, 1 para uno tipo Matérn 3/2, 2 para uno tipo Matérn 5/2.
+3.  Fije $\mu \ge (d+1)/2 + \kappa$, con $d$ la dimensión **real** del dominio. El mínimo da la mayor dispersión efectiva; valores mayores acercan el modelo a Matérn.
+4.  Estime $\sigma^2$, $\beta$ y $\tau^2$ (MCP para valores iniciales, MV con matrices dispersas) e interprete con cautela $\sigma^2$ y $\beta$ por separado: lo que está bien determinado es $\sigma^2/\beta^{2\kappa+1}$.
+5.  Si el $\beta$ estimado es grande frente al dominio, considere usar Matérn directamente o Matérn con taper de Wendland.
+
+# Referencias
+
+- Askey, R. (1973). *Radial characteristic functions*. Technical Report 1262, Mathematics Research Center, University of Wisconsin–Madison.
+- Bevilacqua, M., Caamaño-Carrillo, C. y Porcu, E. (2022). Unifying compactly supported and Matérn covariance functions in spatial statistics. *Journal of Multivariate Analysis*, 189, 104949.
+- Bevilacqua, M., Faouzi, T., Furrer, R. y Porcu, E. (2019). Estimation and prediction using generalized Wendland covariance functions under fixed domain asymptotics. *The Annals of Statistics*, 47(2), 828–856. <https://doi.org/10.1214/17-AOS1652>
+- Bevilacqua, M. y Morales-Oñate, V. *GeoModels: Procedures for Gaussian and Non Gaussian Geostatistical (Large) Data Analysis*. Paquete de R (CRAN).
+- Chernih, A., Sloan, I. H. y Womersley, R. S. (2014). Wendland functions with increasing smoothness converge to a Gaussian. *Advances in Computational Mathematics*, 40, 185–200.
+- Furrer, R., Genton, M. G. y Nychka, D. (2006). Covariance tapering for interpolation of large spatial datasets. *Journal of Computational and Graphical Statistics*, 15(3), 502–523.
+- Furrer, R. y Sain, S. R. (2010). spam: A sparse matrix R package with emphasis on MCMC methods for Gaussian Markov random fields. *Journal of Statistical Software*, 36(10), 1–25.
+- Gneiting, T. (2002). Compactly supported correlation functions. *Journal of Multivariate Analysis*, 83(2), 493–508.
+- Gneiting, T., Sasvári, Z. y Schlather, M. (2001). Analogies and correspondences between variograms and covariance functions. *Advances in Applied Probability*, 33(3), 617–630.
+- Hubbert, S. (2012). Closed form representations for a class of compactly supported radial basis functions. *Advances in Computational Mathematics*, 36, 115–136.
+- Kaufman, C. G., Schervish, M. J. y Nychka, D. W. (2008). Covariance tapering for likelihood-based estimation in large spatial data sets. *Journal of the American Statistical Association*, 103(484), 1545–1555.
+- Nychka, D., Furrer, R., Paige, J. y Sain, S. *fields: Tools for Spatial Data*. Paquete de R (CRAN).
+- Wendland, H. (1995). Piecewise polynomial, positive definite and compactly supported radial functions of minimal degree. *Advances in Computational Mathematics*, 4, 389–396.
+- Wendland, H. (2005). *Scattered Data Approximation*. Cambridge University Press.
+- Zastavnyi, V. P. (2000). On positive definiteness of some functions. *Journal of Multivariate Analysis*, 73(1), 55–81.
+- Zastavnyi, V. P. y Trigub, R. M. (2002). Positive-definite splines of special form. *Sbornik: Mathematics*, 193(12), 1771–1800.
+- Zhang, H. (2004). Inconsistent estimation and asymptotically equal interpolations in model-based geostatistics. *Journal of the American Statistical Association*, 99(465), 250–261.

@@ -1,0 +1,9 @@
+/.quarto/
+**/*.quarto_ipynb
+.Rproj.user
+.RData
+.Rhistory
+*.tex
+/*.html
+/_book/
+/rsconnect/

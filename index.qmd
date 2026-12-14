@@ -1,0 +1,22 @@
+---
+title: "Geoestadística para datos espaciales, espacio temporales y funcionales"
+subtitle: "Teoría y ejemplos desarrollados en el software libre R"
+author: "Martha Bohórquez"
+---
+
+Estas notas reúnen el material del curso de **Geoestadística para datos espaciales, espacio temporales y funcionales**. Cada capítulo combina
+la teoría con ejemplos completos en R que se pueden reproducir.
+
+## Contenido
+
+1. [Geoestadística con geoR](<GeoEstad conGeoR.qmd>): Descripción paso a paso del método geoestadístico en el paquete de R cran, geoR.
+2. [Mapas y superficies](Mapas_superficies.qmd): Diferentes formas de visualización de los datos espaciales
+3. [Modelos válidos de semivariogramas espaciales](modelos_semivariograma.qmd): Lista no exhaustiva de modelos de semivariogramas válidos.
+4. [Modelo Wendland](Wendland.qmd): Modelo Wendland
+5. [Simulación del material particulado en Bogotá](Simulacion_bogota_gstat.qmd): Ilustración de la simulación de un proceso Gaussiano espacial.
+6. [Simulación de un campo aleatorio Gaussiano espacial bivariado](SimuGaussBivSp.qmd): Ilustración de la simulación de un proceso Gaussiano espacial bivariado.
+
+## Requisitos
+
+Para reproducir los ejemplos necesitas [R](https://cran.r-project.org/) y, de preferencia,
+[RStudio](https://posit.co/download/rstudio-desktop/). Al inicio de cada capítulo se indican los paquetes que se usan.

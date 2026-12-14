@@ -1,0 +1,325 @@
+---
+mtitle: "Algunos Modelos de semivarianza espacial"
+output:
+  html_document: default
+  pdf_document: default
+date: ""
+---
+
+# Modelos de semivarianza espacial
+
+## Modelo Triangular o de Carpa (Tent). Modelo lineal acotado. Válido en $\mathbb{R}^1$
+
+$$\gamma_{triangular}(h)=\left\{\begin{array}{lll}
+\sigma^2\left(\frac{h}{a}\right) & \text { si } & h < a,\\ 
+\sigma^2 & \text { si } & h \geq a
+\end{array}\right.$$
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(warning = FALSE, message = FALSE) 
+```
+
+```{r}
+triangleModelSemi <- function(h,a,sigma2) {ifelse(h <= a,sigma2*h/a,sigma2)}
+curve(triangleModelSemi(x,10,5),0,15,main="",ylab="",xlab="h",col = "darkblue",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Triangular"),cex=2)
+```
+
+## Modelo Circular. Válido en $\mathbb{R}^d$, $d=1,2$
+
+$$\gamma_{circular}(h)= \begin{cases}
+\sigma^2\left(1-\frac{2}{\pi}\left(\arccos\left(\frac{h}{a}\right)-\frac{h}{a} \sqrt{1-\frac{h^2}{a^2}}\right)\right) & \text { si } \quad h \leq a  \\  0 & \text { si } \quad h \geq a\end{cases}$$
+
+```{r}
+circularModelSemi <- function(h,a,sigma2){ifelse(h<=a,sigma2-sigma2*(-(2/pi)*((h/a)*(1-(h^2/a^2))^0.5-acos(h/a))),sigma2)}
+curve(circularModelSemi(x,10,5),0,15,col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Circular"),cex=2)
+```
+
+## Modelo Esférico. Válido en $\mathbb{R}^d$, $d=1,2,3$
+
+$$\gamma_{esférico}(h)= \begin{cases}1-\frac{3}{2} \frac{h}{a}+\frac{1}{2} \frac{h^3}{a^3} & \text { si } \quad h \leq a \ \\ 0 & \text { si } \quad h \geq a\end{cases}$$
+
+```{r}
+sphericalModelSemi <- function(h,a,sigma2){ifelse(h <= a,sigma2-sigma2*(1 - ((3/2)*(h/a)) + ((1/2)*((h**3)/(a**3)))),sigma2)}
+curve(sphericalModelSemi(x,10,5),0,15,col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Spherical"),cex=2)
+```
+
+## Modelo Cúbico. Válido en $\mathbb{R}^d$, $d=1,2,3$
+
+$$\gamma_{cúbico}(h)= \begin{cases}\sigma^2\left(\frac{7h^2}{a^2}-\frac{35}{4} \frac{h^3}{a^3}+\frac{7}{2} \frac{h^5}{a^5}-\frac{3}{4} \frac{h^7}{a^7}\right) & \text { si } \quad h \leq a \\ \ 0 & \text { si } \quad h \geq a\end{cases}$$
+
+```{r}
+cubicModelSemi<- function(h,a,sigma2) {
+      ifelse(h <= a,sigma2*(7*((h**2)/(a**2)) - (35/4)*((h**3)/(a**3)) + (7/2)*((h**5)/(a**5)) - (3/4)*((h**7)/(a**7))),sigma2)
+    }
+curve(cubicModelSemi(x,10,5),0,15,col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Cubic"),cex=2)
+```
+
+## Modelo Pentaesférico. Transformada de Radon de orden del modelo esférico. Válido en $\mathbb{R}^d$, $d=1,2,3$ R7
+
+$$\gamma_{pentaesférico}(h)=\left\{\begin{array}{l}
+\sigma^2\left(\frac{22}{3} \frac{h^2}{a^2}-33 \frac{h^4}{a^4}+\frac{77}{2} \frac{h^5}{a^5}-\frac{33}{2} \frac{h^7}{a^7}+\frac{11}{2} \frac{h^9}{a^9}-\frac{5}{6} \frac{h^{11}}{a^{11}}\right) & \text { si } \quad h \leq a \\ \
+0 & \text { si } \quad h \geq a
+\end{array}\right.$$
+
+```{r}
+pentaModelSemi <- function(h,a,sigma2) {
+          ifelse(h <= a, sigma2*((22/3)*((h**2)/(a**2)) - (33)*((h**4)/(a**4)) + (77/2)*((h**5)/(a**5))-(33/2)*((h**7)/(a**7)) + (11/2)*((h**9)/(a**9)) - (5/6)*((h**11)/(a**11))),sigma2)
+        }
+curve(pentaModelSemi(x,10,5),0,15,col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Pentaspherical"),cex=2)
+```
+
+## Modelo Exponencial. Válido en $\mathbb{R}^d$, para todo $d$.
+
+$$\gamma_{exponencial}(h)=\sigma^2-\sigma^2\exp \left(-\frac{h}{a}\right)$$
+
+```{r}
+expModelSemi <- function(h,a,sigma2){sigma2*(1-exp(-(h/a)))} 
+curve(expModelSemi(x,10,5),0,50,col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Exponential"),cex=2)
+```
+
+## Transformada de Radon de orden 2 de la covarianza exponencial. Válido en $\mathbb{R}^d$, para todo $d$.
+
+$$\gamma_{expRadon2}(h)=\sigma^2-\sigma^2\left(1+\frac{h}{a}\right) \exp \left(-\frac{h}{a}\right)$$
+
+```{r}
+exp2ModelSemiv <- function(h,a,sigma2){sigma2-sigma2*(1+(h/a))*exp(-(h/a))} 
+curve(exp2ModelSemiv(x,10,5),0,60,ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Radon transform of order 2, of exponential covariance"),cex=2)
+```
+
+## Transformada de Radon de orden 4 de la covarianza exponencial. Válido en $\mathbb{R}^d$, para todo $d$.
+
+$$\gamma_{expRadon4}(h)=\sigma^2-\sigma^2\left(1+\frac{h}{a}+\frac{1}{3} \frac{h^2}{a^2}\right) \exp \left(-\frac{h}{a}\right)$$
+
+```{r}
+exp4ModelSemi <- function(h,a,sigma2){sigma2-sigma2*(1+(h/a)+((1/3)*((h**2)/(a**2))))*exp(-(h/a))}
+curve(exp4ModelSemi(x,a=10,sigma2=5),0,50,ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Radon transform of order 4, of exponential covariance"),cex=1.1)
+```
+
+## Modelo Gaussiano. Válido en $\mathbb{R}^d$, para todo $d$. $a>0$
+
+$$\gamma_{gaussiano}(h)=\sigma^2-\sigma^2\exp \left(-\frac{h^2}{a^2}\right)$$
+
+```{r}
+gaussianModelSemi <- function(r,a,sigma2){sigma2*(1-exp(-((r**2)/(a**2))))}
+curve(gaussianModelSemi(x,10,5),0,50,ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Gaussian"),cex=2)
+```
+
+## Modelo estable. Válido en $a>0$ y $0 < \alpha \leq 2$
+
+$$\gamma_{estable}(r)=\sigma^2-\sigma^2\exp \left(-\left(\frac{r}{a}\right)^\alpha\right) \quad(a>0,0<\alpha \leq 2)$$
+
+```{r}
+hpowModel <- function(r,a,alpha,sigma2){sigma2-sigma2*exp((-1)*((r/a)**alpha))}
+curve(hpowModel(x,10,1.3,5),0,50,ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Stable"),cex=2)
+```
+
+## Modelo Exponencial con amortiguamiento. Válido para $d=1.$ Válido para $d=2$ sii $a2\geq a1$. Válido para d=3 sii $a2 \geq a1\sqrt(3).$
+
+$$\gamma_{expAmort}(h)=\sigma^2-\sigma^2\exp \left(-\frac{|h|}{a_1}\right) \cos \left(\frac{h}{a_2}\right) \quad\left(h \in \mathbb{R},\quad a_1,\quad a_2>0\right)$$
+
+```{r}
+ExpAmortModelSemi <- function(h,a1,a2,sigma2) {sigma2-sigma2*exp((-1)*(abs(h)/a1))*cos(h/a2)}
+curve(ExpAmortModelSemi(x,6,1.9,5),xlim=c(0,15),ylim=c(0,7),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Damped exponential covariance model"),cex=1.6)
+```
+
+## Modelo J-Bessel. Válido en $\mathbb{R}^d$, para todo $d$. $a>0$
+
+$$\gamma_{J-Bessel_d}(h)=\sigma^2-\sigma^2\kappa_d\left(\frac{h}{a}\right)=2^{d / 2-1} \Gamma\left(\frac{d}{2}\right)\left(\frac{h}{a}\right)^{1-d / 2} J_{d / 2-1}\left(\frac{h}{a}\right) \quad(a>0)$$
+
+```{r}
+besseljModelSemi <- function(r,a,n,sigma2){sigma2-sigma2*(2**((n/2)-1))*gamma(n/2)*((r/a)**(1-(n/2)))*besselJ(x = r/a,nu = ((n/2)-1))}
+curve(besseljModelSemi(x,2.5,3,5),xlim=c(0,15),ylim=c(0,6),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Bessel"),cex=2)
+```
+
+## Modelo Seno-Cardinal. Válido en $\mathbb{R}^d$, $d=1,2,3$
+
+$$\gamma_{SenoCardinal}(r)=\sigma^2-\sigma^2\left(\frac{a}{r}\right) \sin \left(\frac{r}{a}\right) \quad\left(h \in \mathbb{R}^3\right)$$
+
+```{r}
+cardinasineModel <- function(r,a,sigma2){sigma2-sigma2*(a/r)*sin(r/a)}
+curve(cardinasineModel(x,0.5,5),col="darkblue",main="",ylab="",xlab="h",xlim=c(0,15),ylim=c(0,6),cex.lab=2,cex.axis=2) 
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Cardinal sin"),cex=2)
+```
+
+## Modelo Cauchy. Válido en $\mathbb{R}^d$, para todo $d$.
+
+$$\gamma(h)=\sigma^2\left(1-\left(1+\frac{h^2}{a^2}\right)^{-\alpha}\right)$$
+
+```{r}
+cauchyModelSemi <- function(r,a,alpha,sigma2){sigma2-sigma2*(1+(r/a)^2)^(-alpha)}
+curve(cauchyModelSemi(x,1,7,5),xlim=c(0,15),ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Cauchy"),cex=2)
+```
+
+## Modelo Cauchy generalizado. Válido en $\mathbb{R}^d$, para todo $d$. $\kappa_1 \geq 0$ y $0<\kappa_1 \leq 2$
+
+$$\gamma(h)=\sigma^2\left(1-\left(1+\left(\frac{h}{a}\right)^{\kappa_2}\right)^{-\kappa_1/\kappa_2}\right)$$
+
+```{r}
+GencauchyModelSemi <- function(h,a,k1,k2,sigma2){sigma2-sigma2*(1+(h/a)^k2)^(-k1/k2)}
+curve(GencauchyModelSemi(x,10,5,1.7,5),xlim=c(0,15),ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Generalized Cauchy"),cex=2)
+```
+
+## Modelo potencial.Válido en $\mathbb{R}^d$ para $0< \delta <2$, ya que en otro caso crece demasiado rápido y con esto violaría la hipótesis de estacionariedad intrínseca. Un caso particular es el modelo lineal.
+
+
+$$\gamma(h;\Theta) = 
+        b||h||^\delta, \quad\quad  \text{$b>0$}.
+ $$
+ 
+
+```{r}
+potencial <- function(h,alpha,sigma2){sigma2*(h)^(alpha)}
+curve(potencial(x,1.8,1),xlim=c(0,2.6),ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Potential"),cex=2)
+```
+
+## Modelo Matern. Válido en $\mathbb{R}^d$, para todo $d$. $a>0$ y $\nu>0$
+
+$$C(r)=\frac{1}{2^{\nu-1} \Gamma(\nu)}\left(\frac{r}{a}\right)^\nu K_\nu\left(\frac{r}{a}\right) \quad(a>0, \nu \geq 0)$$
+
+```{r}
+MaternKModelSemi <- function(r,a,v,sigma2){sigma2-sigma2*(1/((2**(v-1))*gamma(v)))*((r/a)**v)*besselK(x = r/a,nu = v)}
+curve(MaternKModelSemi(x,a =10,v = 0.25,sigma2=5),xlim=c(0,15),ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Matérn"),cex=2)
+```
+
+## Modelo Lanteujoul. Válido en $\mathbb{R}^d$, para todo $d$. $a>0$ y $\nu>0$
+
+$$\gamma(h;\Theta)=\sigma^2-\sigma^2\sin\left(\frac{\pi}{2}\exp\left(-\frac{|h|}{a}\right)\right)$$
+
+```{r}
+LanteoujulModelSemi <- function(h,a,sigma2){sigma2-sigma2*sin((pi/2)*exp(-h/a))}
+curve(LanteoujulModelSemi(x,a =10,sigma2=5),xlim=c(0,40),ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Lantéoujul"),cex=2)
+```
+
+# Algunas sumas de modelos. La suma de modelos vàlidos es válida, aplicando la teorìa de modelos de regionalización.
+
+## Modelo Bessel + Exponencial con amortiguamiento
+
+```{r}
+curve(besseljModelSemi(x,6,3,2.7)+ExpAmortModelSemi(x,4,1.9,3.1),xlim=c(0,15),ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Damped exponential covariance model+Bessel"),cex=1.4)
+```
+
+## Modelo Estable + Seno cardinal
+
+```{r}
+curve(hpowModel(x,10,1.3,2.5)+cardinasineModel(x,0.5,2.5),xlim=c(0,15),ylim=c(0,5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Stable+Cardinal sin"),cex=2)
+```
+
+## Modelo Pentaesférico + Triangular
+
+```{r}
+curve(pentaModelSemi(x,10,2.5)+triangleModelSemi(x,10,2.5),main="",ylab="",xlab="h",xlim=c(0,15),ylim=c(0,5),col="darkblue",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Pentaspherical+Triangular"),cex=2)
+```
+
+
+## Pepita+esférico+exponencial. Válido en $\mathbb{R}^3$ el esférico y en $\mathbb{R}^d$ los otros, entonces la combinación lineal de ellos es válida en $\mathbb{R}^3$
+
+```{r}
+curve(4+sphericalModelSemi(x,10,16)+expModelSemi(x,7,4),xlim=c(0,30),ylim=c(0,25),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Nugget+spherical+exponential"),cex=2)
+```
+
+```{r}
+library(geoR)
+curve(5-cov.spatial(x,cov.model="gneiting.matern",cov.pars = c(5, 11),kappa = c(0.125,1.5)),xlim=c(0,30),ylim=c(0,5.5),col="darkblue",main="",ylab="",xlab="h",cex.lab=2,cex.axis=2)
+loc <- par("usr")
+text(loc[1], loc[4],expression(paste(gamma,"(h)")), xpd = T, adj = c(1,0),cex=3)
+legend("bottomright",c("Gneiting-Matern"),cex=2)
+```
+
+```{r}
+library(geoR)
+library(ggplot2)
+
+h      <- seq(0, 30, length.out = 500)
+kappas <- c(0.2, 0.5, 2.5, 3.5, 4.0, 5.0, 7.0, 10.0, 20.0)
+phi    <- 2.0
+
+df <- do.call(rbind, lapply(kappas, function(k) {
+  data.frame(
+    h     = h,
+    rho   = matern(u = h, phi = phi, kappa = k),
+    Curve = sprintf("kappa = %.1f, range = %.1f", k, phi)
+  )
+}))
+df$Curve <- factor(df$Curve, levels = unique(df$Curve))
+
+ggplot(df, aes(x = h, y = rho, color = Curve)) +
+  geom_line(linewidth = 1.1) +
+  labs(
+    title = "Matérn Correlation Function",
+    x     = "Spatial lag (h)",
+    y     = expression(Correlation ~ rho(h)),
+    color = "Parameters"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    legend.position        = "inside",
+    legend.position.inside = c(0.98, 0.98),
+    legend.justification   = c("right", "top"),
+    legend.background      = element_rect(fill = "white", color = "grey80")
+  )
+```

@@ -1,0 +1,822 @@
+---
+execute:
+  warning: false
+  message: false
+fig-width: 7
+fig-height: 4.5
+fig-dpi: 150
+fig-align: center
+---
+
+# Modelos de covarianza espacio-temporales {#sec-cov-espacio-temporal}
+
+## Modelos separables y no separables: funciones y gráficos.
+
+```{r}
+#| label: setup
+#| code-summary: "Paquetes y tema gráfico"
+
+library(ggplot2)
+library(plotly)
+library(akima)    # interp(): interpolación sobre una grilla regular
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(plot.title = element_text(face = "bold"),
+          panel.grid.minor = element_blank(),
+          strip.text = element_text(face = "bold"))
+)
+
+set.seed(2026)
+```
+
+## Convenciones
+
+Un proceso espacio-temporal estacionario tiene función de covarianza $C(\boldsymbol{h},u)$, donde $\boldsymbol{h}$ es el rezago espacial (distancia) y $u$ el rezago temporal. En todo el documento:
+
+| Símbolo | Significado | Restricción |
+|:-----------------------|:-----------------------|:-----------------------|
+| $\sigma$ | desviación estándar, $\sigma^2 = C(\boldsymbol{0},0)$ | $\sigma>0$ |
+| $a$ | parámetro de escala del **tiempo** | $a>0$ |
+| $b$ | parámetro de escala del **espacio** | $b>0$ |
+| $d$ | dimensión espacial | $d=2$ en el caso usual |
+| $p$ | vector de parámetros que se pasa al optimizador | ver cada modelo |
+
+::: callout-tip
+### Parametrización para optimizar
+
+En el código, los parámetros entran **elevados al cuadrado** (por ejemplo `p[2]^2`). Así cualquier valor real de `p` produce parámetros positivos y se puede optimizar sin restricciones.
+:::
+
+## Covarianzas separables
+
+Sean $C_s(\boldsymbol{s}_i,\boldsymbol{s}_j\mid\Theta_1)$ una función definida positiva en $\mathbb{R}^d$ y $C_t(t,t'\mid\Theta_2)$ una función definida positiva en $\mathbb{R}$. Con $\Theta=(\Theta_1,\Theta_2)$, la covarianza espacio-temporal es separable en cualquiera de estos dos casos:
+
+**1. Suma** de un componente puramente espacial y uno puramente temporal:
+
+$$C^0(\boldsymbol{s}_i,\boldsymbol{s}_j;t,t'\mid\Theta)=C_s(\boldsymbol{s}_i,\boldsymbol{s}_j\mid\Theta_1)+C_t(t,t'\mid\Theta_2)$$
+
+**2. Producto** de un componente puramente espacial y uno puramente temporal:
+
+$$C^0(\boldsymbol{s}_i,\boldsymbol{s}_j;t,t'\mid\Theta)=C_s(\boldsymbol{s}_i,\boldsymbol{s}_j\mid\Theta_1)\,C_t(t,t'\mid\Theta_2)$$
+
+### Los dos modelos separables más comunes, $p=(\sigma,a,b)$
+
+$$\text{Exponencial:}\quad C(h,u)=\sigma^2\exp\!\left(-a^2u-b^2h\right)$$
+
+```{r}
+#| label: separableExp
+Exponencial <- function(h, u, p) p[1]^2 * exp(-p[2]^2 * abs(u)   - p[3]^2 * h)
+```
+
+$$\text{Gaussiano:}\quad C(h,u)=\sigma^2\exp\!\left(-a^2u^2-b^2h^2\right)$$
+
+```{r}
+#| label: separableGaus
+
+Gaussiano   <- function(h, u, p) p[1]^2 * exp(-p[2]^2 * u^2      - p[3]^2 * h^2)
+```
+
+::: callout-note
+Estas funciones usan el vector `p` en lugar de variables globales (`sigma`, `a`, `b`), de modo que se pueden pasar directamente a `optim()`.
+:::
+
+## Covarianzas no separables
+
+### Método espectral de Cressie y Huang (1999)
+
+Con este método se construyen familias paramétricas de covarianzas estacionarias a partir de transformadas inversas de Fourier de densidades espectrales. El procedimiento no impone separabilidad, aunque algunos modelos separables aparecen como casos particulares.
+
+Sea $g(\boldsymbol{w},\tau)$ una función que se puede escribir como transformada escalar de Fourier en $u$:
+
+$$g(\boldsymbol{w},\tau)=(2\pi)^{-1}\int e^{-iu\tau}\,h(\boldsymbol{w},u)\,du,$$
+and
+$$h(\boldsymbol{w},u)=(2\pi)^{-d}\int e^{-i\boldsymbol{h}'\boldsymbol{w}}\,C(\boldsymbol{h},u)\,d\boldsymbol{h}$$
+
+y su inversa
+
+$$h(\boldsymbol{w},u)=\int e^{i\tau u}\,g(\boldsymbol{w},\tau)\,d\tau,
+\qquad
+C(\boldsymbol{h},u)=\int e^{i\boldsymbol{h}'\boldsymbol{w}}\,h(\boldsymbol{w},u)\,d\boldsymbol{w}.$$
+
+Entonces la construcción de $C(\boldsymbol{h},u)$ depende de la elección de $h(\boldsymbol{w},u)$. Si se escribe como producto
+
+$$h(\boldsymbol{w},u)=k(\boldsymbol{w})\,\rho(\boldsymbol{w},u),$$
+
+donde $k(\boldsymbol{w})$ es la densidad espectral de un proceso espacial puro y $\rho(\boldsymbol{w},u)$ es una autocorrelación temporal para cada $\boldsymbol{w}\in\mathbb{R}^d$, con las condiciones:
+
+1.  $\rho(\boldsymbol{w},\cdot)$ es continua para todo $\boldsymbol{w}$, con $\int\rho(\boldsymbol{w},u)\,du<\infty$, y $k(\boldsymbol{w})>0$.
+2.  $\int k(\boldsymbol{w})\,d\boldsymbol{w}<\infty$.
+
+se obtiene la fórmula general
+
+$$C(\boldsymbol{h},u)=\int e^{i\boldsymbol{h}'\boldsymbol{w}}\,k(\boldsymbol{w})\,\rho(\boldsymbol{w},u)\,d\boldsymbol{w}.$$
+
+Esta metodología requiere pares de transformadas de Fourier con forma cerrada.
+
+#### Familias de Cressie y Huang
+
+Para $d$ general, con $p=(\sigma,a,b)$:
+
+```{r}
+#| label: cressie-huang
+
+CH_1 <- function(h, u, p, d = 2) {
+  s <- p[2]^2 * u^2 + 1
+  p[1]^2 / s^(d / 2) * exp(-(p[3]^2 * h^2) / s)
+}
+CH_2 <- function(h, u, p, d = 2) {
+  s <- p[2] * abs(u) + 1
+  p[1]^2 / s^(d / 2) * exp(-(p[3]^2 * h^2) / s)
+}
+CH_3 <- function(h, u, p, d = 2) {
+  s <- p[2]^2 * u^2 + 1
+  p[1]^2 * s / (s^2 + p[3]^2 * h^2)^((d + 1) / 2)
+}
+CH_4 <- function(h, u, p, d = 2) {
+  s <- p[2] * abs(u) + 1
+  p[1]^2 * s / (s^2 + p[3]^2 * h^2)^((d + 1) / 2)
+}
+```
+
+El caso más habitual es $d=2$ (superficie con altitud constante, solo dos coordenadas planas), que es el valor por defecto en las funciones.
+
+### Composición de funciones monótonas: Gneiting (2002)
+
+Gneiting propone una clase de covarianzas para procesos espacio-tiempo que, a diferencia de la de Cressie y Huang, **no depende de la existencia de la transformada de Fourier**.
+
+::: {.callout-note appearance="simple"}
+### Teorema (Gneiting, 2002)
+
+Sea $\varphi(r)$, $r\ge0$, una función completamente monótona, y sea $\psi(r)$ una función positiva con derivada completamente monótona. Entonces, para $(\boldsymbol{h},u)\in\mathbb{R}^d\times\mathbb{R}$,
+
+$$C(\boldsymbol{h},u)=\frac{\sigma^2}{\psi(u^2)^{d/2}}\;\varphi\!\left(\frac{\|\boldsymbol{h}\|^2}{\psi(u^2)}\right)$$
+
+es una función de covarianza espacio-temporal válida.
+:::
+
+*(En este documento* $\varphi$ es la función exterior, `phi` en el código, y $\psi$ la que aparece en el denominador, `psi`.)
+
+```{r}
+#| label: gneiting-bloques
+
+# Funciones completamente monótonas (phi)
+phi1 <- function(r, c, gama, v) v * exp(-c * r^gama)                         # c>0, 0<gama<=1, v=1
+phi2 <- function(r, c, gama, v) {                                            # c>0, v>0 (tipo Matérn)
+  x <- c * r^0.5
+  ifelse(x == 0, 1, (2^(v - 1) * gamma(v))^(-1) * x^v * besselK(x, v))
+}
+phi3 <- function(r, c, gama, v) (1 + c * r^gama)^(-v)                        # c>0, 0<gama<=1, v>0
+phi4 <- function(r, c, gama, v) gama * 2^v * (exp(c * r^0.5) + exp(-c * r^0.5))^(-v)  # c>0, v>0, gama=1
+
+# Funciones positivas con derivada completamente monótona (psi)
+psi1 <- function(r, a, alpha, beta) (a * r^alpha + 1)^beta                   # a>0, 0<alpha<=1, 0<=beta<=1
+psi2 <- function(r, a, alpha, beta) log(a * r^alpha + beta) / log(beta)      # a>0, beta>1, 0<alpha<=1
+psi3 <- function(r, a, alpha, beta) (a * r^alpha + beta) / (beta * (a * r^alpha + 1))  # a>0, 0<beta<=1, 0<alpha<=1
+
+# Composición general (cualquier d); para d = 2 el exponente es 1
+Gneiting <- function(h, u, sigma, d = 2, a, alpha, beta, c, gama, v, psi, phi) {
+  s <- psi(abs(u)^2, a, alpha, beta)
+  sigma^2 / s^(d / 2) * phi(h^2 / s, c, gama, v)
+}
+```
+
+#### Formas paramétricas para optimizar
+
+**Gneiting 1** (exponencial en el espacio), con $d=2$ y $p=(\sigma,a,\alpha,\beta,\gamma,c)$, donde $s(u)=a|u|^{2\alpha}+1$:
+
+$$C(h,u)=\frac{\sigma^2}{s(u)^{\beta}}\exp\!\left(-\frac{c\,h^{2\gamma}}{s(u)^{\beta\gamma}}\right)$$
+
+```{r}
+#| label: gneiting-parametricas
+
+# p = (sigma, a, alpha, beta, gamma, c);  a>0, 0<alpha<=1, 0<=beta<=1, 0<gamma<=1, c>0
+Gneiting1 <- function(h, u, p) {
+  s <- p[2] * abs(u)^(2 * p[3]) + 1
+  p[1]^2 / s^p[4] * exp(-p[6] * h^(2 * p[5]) / s^(p[4] * p[5]))
+}
+```
+
+**Gneiting 2** (Matérn en el espacio). En este ejemplo se usa la covarianza de Matérn como función completamente monótona,
+
+$$\varphi(r)=\frac{1}{2^{\nu-1}\Gamma(\nu)}\left(c\,r^{1/2}\right)^{\nu}\mathcal{K}_{\nu}\!\left(c\,r^{1/2}\right),
+\qquad
+\psi(r)=\left(a\,r^{\alpha}+1\right)^{\beta},$$
+
+donde $\mathcal{K}_\nu$ es la función de Bessel modificada de segunda clase de orden $\nu$. La familia paramétrica generada es, con $s(u)=a|u|^{2\alpha}+1$ y $p=(\sigma,a,\alpha,\delta,\beta,c,\nu)$:
+
+$$C(h,u)=\frac{\sigma^2}{2^{\nu-1}\,\Gamma(\nu)\;s(u)^{\,\delta+\beta d/2}}
+\left(\frac{c\,h}{s(u)^{\beta/2}}\right)^{\!\nu}
+K_{\nu}\!\left(\frac{c\,h}{s(u)^{\beta/2}}\right)$$
+
+válida para $(\boldsymbol{h},u)\in\mathbb{R}^d\times\mathbb{R}$, con
+
+| Parámetro | Papel | Restricción |
+|:-----------------------|:-----------------------|:-----------------------|
+| `p[1]` $=\sigma$ | desviación estándar | $\sigma>0$ |
+| `p[2]` $=a$ | parámetro de escala del tiempo | $a>0$ |
+| `p[3]` $=\alpha$ | suavidad del tiempo | $0<\alpha\le1$ |
+| `p[4]` $=\delta$ | parámetro adicional de decaimiento | $\delta\ge0$ |
+| `p[5]` $=\beta$ | interacción espacio-tiempo ($\beta=0$ da un modelo separable) | $0\le\beta\le1$ |
+| `p[6]` $=c$ | parámetro de escala del espacio | $c>0$ |
+| `p[7]` $=\nu$ | suavidad del espacio | $\nu>0$ |
+
+```{r}
+#| label: gneiting2
+
+Gneiting2 <- function(h, u, p, d = 2) {
+  sigma <- p[1]; a <- p[2]; alpha <- p[3]; delta <- p[4]
+  beta  <- p[5]; cc <- p[6]; nu <- p[7]
+
+  s <- a * abs(u)^(2 * alpha) + 1          # s(u)
+  x <- cc * h / s^(beta / 2)               # argumento de Matérn
+  matern <- ifelse(x == 0, 1,              # límite cuando x -> 0 es 1
+                   x^nu * besselK(x, nu) / (2^(nu - 1) * gamma(nu)))
+
+  sigma^2 * matern / s^(delta + beta * d / 2)
+}
+```
+
+**Verificación.** Con $\delta=0$ debe coincidir con la composición general del teorema usando `psi1` y `phi2`:
+
+```{r}
+#| label: gneiting2-verificacion
+
+hh <- seq(0, 3, length.out = 25)
+uu <- 0.7
+pp <- c(1, 1, 0.5, 0, 0.7, 1, 1.5)     # sigma, a, alpha, delta, beta, c, nu
+
+c1 <- Gneiting2(hh, uu, pp)
+c2 <- Gneiting(hh, uu, sigma = 1, d = 2, a = 1, alpha = 0.5, beta = 0.7,
+               c = 1, gama = 1, v = 1.5, psi = psi1, phi = phi2)
+all.equal(c1, c2)     # debe dar TRUE
+```
+
+### Otras familias válidas
+
+Existen otras metodologías para construir familias no separables, en general a partir de funciones válidas en el espacio y en el tiempo.
+
+#### Suma-producto (De Iaco et al., 2002)
+
+$$C_{s,t}(\boldsymbol{h},u)=a\,C_s(\boldsymbol{h}\mid\Theta_s)\,C_t(u\mid\Theta_t)+b\,C_s(\boldsymbol{h}\mid\Theta_s)+c\,C_t(u\mid\Theta_t)$$
+
+con $a,b,c\ge0$ y $C_s$, $C_t$ covarianzas válidas en $\mathbb{R}^d$ y $\mathbb{R}$.
+
+#### Integral del producto (De Iaco et al., 2002)
+
+::: {.callout-note appearance="simple"}
+### Teorema
+
+Sea $\mu$ una medida finita no negativa sobre un conjunto no vacío $\Theta$. Sean $C_s(\boldsymbol{h},\Theta_s)$ y $C_t(u,\Theta_t)$ covarianzas válidas en $\mathbb{R}^d$ y $\mathbb{R}$, con $C_s C_t$ integrable respecto de $\mu$ sobre $\Theta=(\Theta_s,\Theta_t)$. Entonces
+
+$$C(\boldsymbol{h},u)=\int C_s(\boldsymbol{h},\Theta_s)\,C_t(u,\Theta_t)\,d\mu(\Theta),\qquad(\boldsymbol{h},u)\in\mathbb{R}^d\times\mathbb{R}$$
+
+es una covarianza válida en $\mathbb{R}^d\times\mathbb{R}$.
+:::
+
+**Con medida gamma.** Si $\mu$ es una medida gamma y las covarianzas espacial y temporal son del modelo estable,
+
+$$C_s(\boldsymbol{h})=\sigma_1^2\,e^{-(h/a)^{\alpha}},\qquad
+C_t(u)=\sigma_2^2\,e^{-(u/b)^{\beta}},$$
+
+con $a,b,\gamma>0$ y $\alpha,\beta\in(0,2]$, se llega a la familia
+
+$$C(\boldsymbol{h},u)=\sigma^2\left(1+\left(\frac{\|\boldsymbol{h}\|}{a}\right)^{\alpha}+\left(\frac{|u|}{b}\right)^{\beta}\right)^{-\gamma}.$$
+
+En Ma (2003) se muestran otras familias construidas con este teorema.
+
+```{r}
+#| label: iaco
+
+# p = (sigma, a, b, alpha, beta, gamma)
+Iaco_Cesare <- function(h, u, p) {
+  p[1]^2 * (1 + (h / p[2])^p[4] + (abs(u) / p[3])^p[5])^(-p[6])
+}
+
+# Suma-producto general (con Cs y Ct válidas definidas por el usuario)
+# IACO_sum_prod <- function(h, u, a0, a1, a2) a0 * Cs_0(h) * Ct_0(u) + a1 * Cs_1(h) + a2 * Ct_2(u)
+```
+
+#### Función de Dagum (Porcu et al., 2007)
+
+Se obtiene una covarianza espacio-temporal adaptando la función de supervivencia de Dagum:
+
+$$\varphi(r)=
+\begin{cases}
+1, & r=0,\\[4pt]
+1-\dfrac{1}{\left(1+\lambda\,r^{-\theta}\right)^{\varepsilon}}, & r>0,
+\end{cases}$$
+
+con $\lambda,\theta,\varepsilon>0$ ($\lambda$ es parámetro de escala; $\theta$ y $\varepsilon$ son de suavizamiento). Con esta función de base radial se consideran dos alternativas:
+
+- **Separable** (producto tensorial): $C_1(\boldsymbol{h},u)=\varphi(\|\boldsymbol{h}\|)\,\varphi(|u|)$.
+- **No separable** (suma convexa): $C_2(\boldsymbol{h},u)=\vartheta\,\varphi(\|\boldsymbol{h}\|)+(1-\vartheta)\,\varphi(|u|)$, con $\vartheta\in[0,1]$.
+
+Es válida siempre que $\theta<\dfrac{7-\varepsilon}{1+5\varepsilon}$ y $\varepsilon<7$.
+
+```{r}
+#| label: dagum
+
+Dagum <- function(r, lambda, theta, epsilon) {
+  ifelse(r == 0, 1, 1 - 1 / (1 + lambda * r^(-theta))^epsilon)
+}
+
+# p = (lambda_h, theta_h, epsilon_h, lambda_u, theta_u, epsilon_u)
+Porcu_sep <- function(h, u, p) {
+  Dagum(h, p[1], p[2], p[3]) * Dagum(abs(u), p[4], p[5], p[6])
+}
+# p = (lambda_h, theta_h, epsilon_h, lambda_u, theta_u, epsilon_u, vartheta)
+Porcu_Nsep <- function(h, u, p) {
+  p[7] * Dagum(h, p[1], p[2], p[3]) + (1 - p[7]) * Dagum(abs(u), p[4], p[5], p[6])
+}
+```
+
+Además, Stein (2005) presenta un método para construir covarianzas espacio-temporales **no estacionarias** a partir de la covarianza de Matérn, y Dagum y Porcu tratan funciones estacionarias y anisotrópicas, con una generalización de las funciones de Gneiting al caso anisotrópico.
+
+### Semivariograma espacio-temporal
+
+Bajo estacionariedad de segundo orden,
+
+$$2\gamma(\boldsymbol{h},u\mid\Theta)=\operatorname{Var}\!\left[Z(\boldsymbol{s}+\boldsymbol{h};t+u)-Z(\boldsymbol{s};t)\right]
+=2\left(C(\boldsymbol{0};0\mid\Theta)-C(\boldsymbol{h};u\mid\Theta)\right),$$
+
+para $\boldsymbol{h}\in\mathbb{R}^d$, $u\in\mathbb{R}$, con $\sigma^2=C(\boldsymbol{0};0\mid\Theta)$.
+
+## Comparación visual de los modelos
+
+Para comparar las familias se fija $\sigma=1$ y parámetros de escala comparables, de modo que $C(0,0)=1$ y los modelos queden en la misma escala.
+
+```{r}
+#| label: lista-modelos
+
+modelos <- list(
+  "Exponencial (separable)"  = list(f = Exponencial,  p = c(1, 1, 1)),
+  "Gaussiano (separable)"    = list(f = Gaussiano,    p = c(1, 1, 1)),
+  "Cressie-Huang 1"          = list(f = CH_1,         p = c(1, 1, 1)),
+  "Cressie-Huang 3"          = list(f = CH_3,         p = c(1, 1, 1)),
+  "Gneiting"                 = list(f = Gneiting1,    p = c(1, 1, 0.5, 1, 0.5, 1)),
+  "Iaco-Cesare"              = list(f = Iaco_Cesare,  p = c(1, 1, 1, 1, 1, 1)),
+  "Dagum (separable)"        = list(f = Porcu_sep,    p = c(1, 0.5, 1, 1, 0.5, 1)),
+  "Dagum (no separable)"     = list(f = Porcu_Nsep,   p = c(1, 0.5, 1, 1, 0.5, 1, 0.5))
+)
+
+# Rejilla (h, u) evaluada en todos los modelos
+rejilla <- function(hmax = 3, umax = 3, n = 70) {
+  g <- expand.grid(h = seq(0, hmax, length.out = n),
+                   u = seq(0, umax, length.out = n))
+  do.call(rbind, lapply(names(modelos), function(nm) {
+    m <- modelos[[nm]]
+    data.frame(g, C = m$f(g$h, g$u, m$p), modelo = nm)
+  }))
+}
+datos_cov <- rejilla()
+datos_cov$modelo <- factor(datos_cov$modelo, levels = names(modelos))
+```
+
+### Mapas de covarianza
+
+```{r}
+#| label: fig-mapas
+#| fig-cap: "Covarianza $C(h,u)$ de los modelos (σ = 1). Las líneas blancas son curvas de nivel."
+#| fig-width: 9
+#| fig-height: 6
+
+ggplot(datos_cov, aes(h, u, fill = C)) +
+  geom_raster(interpolate = TRUE) +
+  geom_contour(aes(z = C), colour = "white", alpha = 0.6, linewidth = 0.25, bins = 8) +
+  scale_fill_viridis_c(name = "C(h, u)", option = "D") +
+  coord_cartesian(expand = FALSE) +
+  facet_wrap(~ modelo, ncol = 4) +
+  labs(x = "Distancia espacial h", y = "Rezago temporal u")
+```
+
+### ¿Es separable? Comparación de las curvas de nivel en tiempos específicos.
+
+Si $C(h,u)=C_s(h)C_t(u)$, entonces $C(h,u)/C(0,u)=C_s(h)/C_s(0)$ **no depende de** $u$: todas las curvas coinciden. En un modelo no separable las curvas cambian de forma con $u$. Este gráfico sirve como diagnóstico visual.
+
+```{r}
+#| label: fig-cortes
+#| fig-cap: "Covarianza espacial normalizada $C(h,u)/C(0,u)$ para distintos rezagos temporales. Curvas superpuestas indican separabilidad."
+#| fig-width: 9
+#| fig-height: 6
+
+cortes <- do.call(rbind, lapply(names(modelos), function(nm) {
+  m  <- modelos[[nm]]
+  h  <- seq(0, 3, length.out = 120)
+  do.call(rbind, lapply(c(0, 0.5, 1, 2), function(u0) {
+    c0 <- m$f(0, u0, m$p)
+    data.frame(h = h, u = factor(u0), rho = m$f(h, u0, m$p) / c0, modelo = nm)
+  }))
+}))
+cortes$modelo <- factor(cortes$modelo, levels = names(modelos))
+
+ggplot(cortes, aes(h, rho, colour = u)) +
+  geom_line(linewidth = 0.8) +
+  scale_colour_viridis_d(name = "u", end = 0.9) +
+  facet_wrap(~ modelo, ncol = 4) +
+  labs(x = "Distancia espacial h", y = expression(C(h, u) / C(0, u)))
+```
+
+## Visualización de superficies interpoladas
+
+Partiendo de $(h,u,C(h,u;\mid\Theta))$ se interpola con `akima::interp()` y se grafica la superficie resultante. Se definen dos funciones reutilizables: un mapa 2D con `ggplot2` y una superficie 3D interactiva con `plotly`.
+
+```{r}
+#| label: funciones-interp
+
+mapa_interp <- function(x, y, z, titulo, zlab = "z") {
+  g <- akima::interp(x, y, z)
+  d <- data.frame(expand.grid(x = g$x, y = g$y), z = as.vector(g$z))
+  ggplot(d, aes(x, y, fill = z)) +
+    geom_raster() +
+    geom_contour(aes(z = z), colour = "white", alpha = 0.5, linewidth = 0.3, na.rm = TRUE) +
+    geom_point(data = data.frame(x, y), aes(x, y), inherit.aes = FALSE,
+               size = 0.8, alpha = 0.5) +
+    scale_fill_viridis_c(name = zlab, na.value = "transparent") +
+    coord_equal() +
+    labs(title = titulo, x = "Este", y = "Norte")
+}
+
+superficie_interp <- function(x, y, z, titulo, zlab = "z") {
+  g <- akima::interp(x, y, z)
+  plot_ly(x = g$x, y = g$y, z = t(g$z)) |>
+    add_surface(colorscale = "Viridis") |>
+    layout(title = titulo,
+           scene = list(xaxis = list(title = "Este"),
+                        yaxis = list(title = "Norte"),
+                        zaxis = list(title = zlab)))
+}
+```
+
+## Ejemplo: covarianza no separable de Cressie y Huang (1999)
+
+Se grafica una variante de la primera familia con dos parámetros adicionales ($c$ y $\delta$):
+
+$$C(h,u)=\frac{\sigma^2}{(a^2u^2+c)^{d/2}}\exp\!\left(-\frac{b^2h^2}{a^2u^2+c}\right)\exp(-\delta u^2)$$
+
+```{r}
+#| label: ejemplo-ch
+
+ejemplo1CH <- function(h, u, sigma, a, b, c, d, delta) {
+  (sigma^2 / (a^2 * u^2 + c)^(d / 2)) *
+    exp(-(b^2 * h^2) / (a^2 * u^2 + c)) * exp(-delta * u^2)
+}
+
+par_ch <- list(sigma = 3, a = 1, b = 3, c = 1, d = 2, delta = 0)
+
+h <- seq(0, 1, length.out = 80)
+u <- seq(0, 1, length.out = 80)
+f <- outer(h, u, ejemplo1CH,
+           sigma = par_ch$sigma, a = par_ch$a, b = par_ch$b,
+           c = par_ch$c, d = par_ch$d, delta = par_ch$delta)
+
+d_ch <- data.frame(expand.grid(h = h, u = u), C = as.vector(f))
+subt <- with(par_ch, sprintf("σ = %g, a = %g, b = %g, c = %g, d = %g, δ = %g",
+                             sigma, a, b, c, d, delta))
+```
+
+```{r}
+#| label: fig-ch-mapa
+#| fig-cap: "Cressie-Huang: mapa de covarianza con curvas de nivel."
+
+ggplot(d_ch, aes(h, u, fill = C)) +
+  geom_raster(interpolate = TRUE) +
+  geom_contour(aes(z = C), colour = "white", alpha = 0.7, linewidth = 0.3, bins = 10) +
+  scale_fill_viridis_c(name = "C(h, u)") +
+  coord_cartesian(expand = FALSE) +
+  labs(title = "Cressie-Huang (1999)", subtitle = subt,
+       x = "Distancia espacial h", y = "Rezago temporal u")
+```
+
+```{r}
+#| label: fig-ch-3d
+#| fig-cap: "Cressie-Huang: superficie 3D interactiva."
+
+plot_ly(x = h, y = u, z = t(f)) |>
+  add_surface(colorscale = "Viridis") |>
+  layout(title = "Cressie-Huang (1999)",
+         scene = list(xaxis = list(title = "h"),
+                      yaxis = list(title = "u"),
+                      zaxis = list(title = "C(h, u)")))
+```
+
+```{r}
+#| label: fig-ch-cortes
+#| fig-cap: "Cressie-Huang: cortes de la covarianza en $u$ fijo (izquierda) y en $h$ fijo (derecha)."
+#| fig-width: 9
+#| fig-height: 4
+
+cortes_h <- do.call(rbind, lapply(c(0, 0.25, 0.5, 1), function(u0)
+  data.frame(x = h, C = f[, which.min(abs(u - u0))], valor = factor(u0), corte = "C(h, u) con u fijo")))
+cortes_u <- do.call(rbind, lapply(c(0, 0.25, 0.5, 1), function(h0)
+  data.frame(x = u, C = f[which.min(abs(h - h0)), ], valor = factor(h0), corte = "C(h, u) con h fijo")))
+
+ggplot(rbind(cortes_h, cortes_u), aes(x, C, colour = valor)) +
+  geom_line(linewidth = 0.8) +
+  scale_colour_viridis_d(name = "valor fijo", end = 0.9) +
+  facet_wrap(~ corte, scales = "free_x") +
+  labs(x = "h (izquierda) o u (derecha)", y = "C(h, u)")
+```
+
+############################################################################### 
+
+# Reproducción de los gráficos de funciones de covarianza (separables y no
+
+# separables) de la tesis:
+
+# Bohórquez C., M.P. (2010). "Diferenciabilidad de funciones de covarianza
+
+# espacio temporales no separables". Maestría en Estadística, U. Nacional.
+
+# 
+
+# Solo usa R base (graphics, grDevices): no requiere instalar paquetes.
+
+# Salida: carpeta "figuras_tesis/" con archivos PNG.
+
+# 
+
+# Figuras reproducidas
+
+# Fig 1.1 Modelos de covarianza puros (Matérn, exp., gaussiano, esférico,
+
+# estable) -\> fig1_1_modelos.png
+
+# Fig 1.2 Cressie-Huang, ejemplo 1.2 (superficies) -\> fig1_2_cressie_huang.png
+
+# Fig 1.3 Cressie-Huang (curvas de nivel) -\> fig1_3_cressie_contornos.png
+
+# Fig 1.5 Gneiting, ejemplo 1.3 (superficies) -\> fig1_5_gneiting.png
+
+# Extra Gneiting-Matérn (ej. 1.4), Iaco-Cesare (1.14), Dagum (1.15),
+
+# modelo ajustado a PM10 (3.5) y modelos SEPARABLES (producto, suma,
+
+# suma-producto) para comparar con los no separables.
+
+############################################################################### 
+
+```{r}
+d <- 2                       # dimensión espacial (coordenadas este y norte)
+dir.create("figuras_tesis", showWarnings = FALSE)
+
+# ------------------------------------------------------------------ utilidades
+# Matérn estandarizado (correlación) vectorizado, con valor 1 en x = 0
+matern_std <- function(x, v) {
+  out <- x^v * besselK(x, v) / (2^(v - 1) * gamma(v))
+  out[x == 0] <- 1
+  out
+}
+
+# Rejilla (h, u) y evaluación de C(h, u)
+rejilla <- function(f, hmax = 1, umax = 1, n = 60) {
+  h <- seq(0, hmax, length.out = n)
+  u <- seq(0, umax, length.out = n)
+  list(h = h, u = u, z = outer(h, u, f))
+}
+
+# Superficie 3D
+sup3d <- function(g, titulo = "", theta = -35, phi = 25, col = "lightblue") {
+  persp(g$h, g$u, g$z, theta = theta, phi = phi, expand = 0.65,
+        col = col, border = NA, shade = 0.45, ticktype = "detailed",
+        xlab = "||h||", ylab = "u", zlab = "C(h,u)",
+        main = titulo, cex.main = 0.9)
+}
+```
+
+```{r}
+# Curvas de nivel
+cont2d <- function(g, titulo = "") {
+  if (diff(range(g$z)) < 1e-12) {
+    plot.new(); title(titulo, cex.main = 0.9)
+    text(0.5, 0.5, "superficie constante")
+  } else {
+    contour(g$h, g$u, g$z, nlevels = 8, xlab = "||h||", ylab = "u",
+            main = titulo, cex.main = 0.9)
+  }
+}
+
+# Dibuja una lista de funciones C(h,u) en un panel nr x nc
+panel <- function(archivo, funs, titulos, nr, nc, tipo = c("sup", "cont"),
+                  hmax = 1, umax = 1, n = 60) {
+  tipo <- match.arg(tipo)
+  png(file.path("figuras_tesis", archivo), width = 1600, height = 800 * nr / 1.0 * 0.9,
+      res = 150)
+  op <- par(mfrow = c(nr, nc), mar = c(2, 2, 3, 1))
+  for (i in seq_along(funs)) {
+    g <- rejilla(funs[[i]], hmax, umax, n)
+    if (tipo == "sup") sup3d(g, titulos[i]) else cont2d(g, titulos[i])
+  }
+  par(op); dev.off()
+}
+```
+
+```{r}
+###############################################################################
+# 1. MODELOS PUROS (Ejemplo 1.1, Figura 1.1)  -- válidos como C_s(h) o C_t(u)
+###############################################################################
+matern <- function(h, sigma2 = 1, a = 1, v = 0.5) sigma2 * matern_std(h / a, v)
+expo   <- function(h, sigma2 = 1, a = 1)          sigma2 * exp(-h / a)
+gauss  <- function(h, sigma2 = 1, a = 1)          sigma2 * exp(-(h / a)^2)
+estab  <- function(h, sigma2 = 1, a = 1, alpha = 0.99) sigma2 * exp(-(h / a)^alpha)
+# Esférico: forma correcta (en la tesis la fórmula impresa tiene erratas de signo)
+esfer  <- function(h, sigma2 = 1, a = 1)
+  ifelse(h <= a, sigma2 * (1 - 1.5 * h / a + 0.5 * (h / a)^3), 0)
+
+h <- seq(0, 3, length.out = 300)
+png("figuras_tesis/fig1_1_modelos.png", width = 1800, height = 1100, res = 150)
+par(mfrow = c(2, 3), mar = c(4, 4, 3, 1))
+plot(h, matern(h, 1, 1, 0.2),  type = "l", lwd = 2, ylim = c(0, 1),
+     xlab = "h", ylab = "C(h)", main = "a. Matern kappa=0.2")
+plot(h, matern(h, 1, 1, 1.5),  type = "l", lwd = 2, ylim = c(0, 1),
+     xlab = "h", ylab = "C(h)", main = "b. Matern kappa=1.5")
+plot(h, expo(h),               type = "l", lwd = 2, ylim = c(0, 1),
+     xlab = "h", ylab = "C(h)", main = "c. Exponencial")
+plot(h, gauss(h),              type = "l", lwd = 2, ylim = c(0, 1),
+     xlab = "h", ylab = "C(h)", main = "d. Gaussiano")
+plot(h, esfer(h),              type = "l", lwd = 2, ylim = c(0, 1),
+     xlab = "h", ylab = "C(h)", main = "e. Esférico")
+plot(h, estab(h, 1, 1, 0.99),  type = "l", lwd = 2, ylim = c(0, 1),
+     xlab = "h", ylab = "C(h)", main = "f. Estable (alpha=0.99)")
+dev.off()
+```
+
+```{r}
+###############################################################################
+# 2. NO SEPARABLES: CRESSIE-HUANG (1999), Ejemplo 1.2  (Figuras 1.2 y 1.3)
+#    C(h,u) = s2 / (a^2 u^2 + 1)^(d/2) * exp( -b^2 h^2 / (a^2 u^2 + 1) )
+#    theta = (sigma2, a, b);  a: escala temporal, b: escala espacial
+###############################################################################
+cressie_huang <- function(s2, a, b) {
+  force(s2); force(a); force(b)
+  function(h, u) s2 / (a^2 * u^2 + 1)^(d / 2) * exp(-b^2 * h^2 / (a^2 * u^2 + 1))
+}
+
+# Figura 1.2: theta = (s2, a, b) = (1,1,1), (1,5,1), (1,10,50), (1,0.5,50)
+ch_fig12 <- list(cressie_huang(1, 1, 1),  cressie_huang(1, 5, 1),
+                 cressie_huang(1, 10, 50), cressie_huang(1, 0.5, 50))
+panel("fig1_2_cressie_huang.png", ch_fig12,
+      c("a. theta=(1,1,1)", "b. theta=(1,5,1)",
+        "c. theta=(1,10,50)", "d. theta=(1,0.5,50)"),
+      nr = 2, nc = 2, tipo = "sup", n = 100)
+
+# Figura 1.3: curvas de nivel para (a,b) = (0.5,0.2), (0.5,1), (0.005,0.005), (0,0.95)
+# La tesis no indica sigma2; con sigma2 = 25 (a) y 1 (b) se recuperan los rangos
+# de valores impresos (19-25 y 0.3-1.0). En (c) y (d) los rangos impresos no
+# coinciden exactamente con esta parametrización; se usan sigma2 = 1 y 9.
+ch_fig13 <- list(cressie_huang(25, 0.5,   0.2),
+                 cressie_huang(1,  0.5,   1),
+                 cressie_huang(1,  0.005, 0.005),
+                 cressie_huang(9,  0,     0.95))
+panel("fig1_3_cressie_contornos.png", ch_fig13,
+      c("a. a=0.5, b=0.2", "b. a=0.5, b=1",
+        "c. a=0.005, b=0.005", "d. a=0, b=0.95 (separable)"),
+      nr = 2, nc = 2, tipo = "cont", n = 100)
+```
+
+```{r}
+###############################################################################
+# 3. NO SEPARABLES: GNEITING (2002), Ejemplo 1.3  (ecuación 1.11, Figura 1.5)
+#    C(h,u) = s2 / (1 + a u^(2 alpha))^(beta d/2) *
+#             exp( -c h^(2 gamma) / (1 + a u^(2 alpha))^(beta gamma) )
+#    theta = (s2, a, alpha, beta, c, gamma);  beta = interacción espacio-tiempo
+###############################################################################
+gneiting <- function(s2, a, alpha, beta, c, gam) {
+  force(s2); force(a); force(alpha); force(beta); force(c); force(gam)
+  function(h, u) {
+    s <- 1 + a * u^(2 * alpha)
+    s2 / s^(beta * d / 2) * exp(-c * h^(2 * gam) / s^(beta * gam))
+  }
+}
+gn_fig15 <- list(gneiting(1, 1,   0.5, 0.5, 1, 0.5),
+                 gneiting(1, 0.5, 0.8, 0.8, 1, 0.8))
+panel("fig1_5_gneiting.png", gn_fig15,
+      c("a. theta=(1,1,0.5,0.5,1,0.5)", "b. theta=(1,0.5,0.8,0.8,1,0.8)"),
+      nr = 1, nc = 2, tipo = "sup", n = 80)
+```
+
+```{r}
+###############################################################################
+# 4. GNEITING-MATÉRN (Ejemplo 1.4, ecuación 1.12)
+###############################################################################
+gneiting_matern <- function(s2, a, alpha, beta, c, v, delta = 0) {
+  force(s2); force(a); force(alpha); force(beta); force(c); force(v); force(delta)
+  function(h, u) {
+    s <- a * u^(2 * alpha) + 1
+    x <- c * h / s^(beta / 2)
+    s2 / s^(delta + beta * d / 2) * matern_std(x, v)
+  }
+}
+gm_list <- list(gneiting_matern(1, 1, 0.5, 0.5, 1, v = 0.5),
+                gneiting_matern(1, 1, 0.5, 0.5, 1, v = 1.5))
+panel("extra_gneiting_matern.png", gm_list,
+      c("Gneiting-Matern v=0.5", "Gneiting-Matern v=1.5"),
+      nr = 1, nc = 2, tipo = "sup", n = 80)
+```
+
+```{r}
+###############################################################################
+# 5. IACO-CESARE (ecuación 1.14):  s2 (1 + |h/a|^alpha + |u/b|^beta)^(-gamma)
+#    Tabla 2.4: (s2, alpha, beta, gamma) = (1, 1, 1, 2), con a = b = 1
+###############################################################################
+iaco <- function(s2, a, b, alpha, beta, gam) {
+  force(s2); force(a); force(b); force(alpha); force(beta); force(gam)
+  function(h, u) s2 * (1 + abs(h / a)^alpha + abs(u / b)^beta)^(-gam)
+}
+panel("extra_iaco.png", list(iaco(1, 1, 1, 1, 1, 2)),
+      "Iaco-Cesare (1,1,1,2)", nr = 1, nc = 1, tipo = "sup", n = 80)
+```
+
+```{r}
+###############################################################################
+# 6. DAGUM (Porcu et al. 2007, ecuación 1.15): separable vs no separable
+#    phi(r) = 1 - 1/(1 + lambda r^(-theta))^eps ;  validez: theta < (7-eps)/(1+5 eps)
+###############################################################################
+dagum <- function(r, lambda = 1, theta = 0.5, eps = 1) {
+  out <- 1 - 1 / (1 + lambda * r^(-theta))^eps
+  out[r == 0] <- 1
+  out
+}
+C1_dagum <- function(h, u) dagum(h) * dagum(abs(u))                 # separable
+C2_dagum <- function(h, u, vartheta = 0.5)                          # no separable
+  vartheta * dagum(h) + (1 - vartheta) * dagum(abs(u))
+panel("extra_dagum.png", list(C1_dagum, C2_dagum),
+      c("Dagum: producto (separable)", "Dagum: suma convexa (no separable)"),
+      nr = 1, nc = 2, tipo = "sup", n = 80)
+```
+
+```{r}
+###############################################################################
+# 7. MODELO AJUSTADO A PM10 BOGOTÁ (ecuación 3.5; estimaciones del cuadro 3.6)
+#    C(h,u) = s2 (a^2 u^2 + 1) / ((a^2 u^2 + 1)^2 + b^2 h^2)^(3/2)
+#    Las unidades de h y u en la tesis no están explícitas: se grafica en [0,5].
+###############################################################################
+pm10 <- function(s2, a, b) {
+  force(s2); force(a); force(b)
+  function(h, u) s2 * (a^2 * u^2 + 1) / ((a^2 * u^2 + 1)^2 + b^2 * h^2)^(3 / 2)
+}
+panel("extra_pm10_bogota.png", list(pm10(0.00354982, 1.11256345, 0.49526378)),
+      "Modelo PM10 Bogota (ec. 3.5)", nr = 1, nc = 1, tipo = "sup",
+      hmax = 5, umax = 5, n = 80)
+```
+
+```{r}
+###############################################################################
+# 8. MODELOS SEPARABLES (sección 1.1): producto, suma y suma-producto
+###############################################################################
+sep_prod_expexp   <- function(h, u) expo(h) * expo(u)
+sep_prod_gaussexp <- function(h, u) gauss(h) * expo(u)
+sep_prod_matexp   <- function(h, u) matern(h, 1, 1, 1.5) * expo(u)
+sep_suma_expexp   <- function(h, u) 0.5 * expo(h) + 0.5 * expo(u)
+# Suma-producto (De Iaco et al. 2001): a Cs Ct + b Cs + c Ct  (a=b=c=1/3)
+sep_sumaprod      <- function(h, u) (expo(h) * expo(u) + expo(h) + expo(u)) / 3
+
+sep_list <- list(sep_prod_expexp, sep_prod_gaussexp, sep_prod_matexp,
+                 sep_suma_expexp, sep_sumaprod)
+sep_tit  <- c("Producto: exp x exp", "Producto: gauss x exp",
+              "Producto: Matern(1.5) x exp", "Suma: exp + exp",
+              "Suma-producto (exp, exp)")
+panel("extra_separables_superficies.png", sep_list, sep_tit,
+      nr = 2, nc = 3, tipo = "sup", hmax = 3, umax = 3, n = 60)
+panel("extra_separables_contornos.png", sep_list, sep_tit,
+      nr = 2, nc = 3, tipo = "cont", hmax = 3, umax = 3, n = 60)
+```
+
+```{r}
+###############################################################################
+# 9. COMPARACIÓN RÁPIDA: C(h,0) y C(0,u) -- en un modelo separable la forma de
+#    C(h,u)/C(0,u) NO depende de u; en uno no separable sí.
+###############################################################################
+png("figuras_tesis/extra_prueba_visual_separabilidad.png",
+    width = 1600, height = 700, res = 150)
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+hh <- seq(0, 3, length.out = 200)
+us <- c(0, 0.5, 1, 2)
+cols <- c("black", "blue", "darkgreen", "red")
+
+plot(NULL, xlim = c(0, 3), ylim = c(0, 1), xlab = "||h||",
+     ylab = "C(h,u) / C(0,u)", main = "Separable (exp x exp)")
+for (i in seq_along(us))
+  lines(hh, sep_prod_expexp(hh, us[i]) / sep_prod_expexp(0, us[i]),
+        col = cols[i], lwd = 2)
+legend("topright", legend = paste("u =", us), col = cols, lwd = 2, bty = "n")
+
+gn <- gneiting(1, 1, 0.5, 0.5, 1, 0.5)
+plot(NULL, xlim = c(0, 3), ylim = c(0, 1), xlab = "||h||",
+     ylab = "C(h,u) / C(0,u)", main = "No separable (Gneiting 1.11)")
+for (i in seq_along(us))
+  lines(hh, gn(hh, us[i]) / gn(0, us[i]), col = cols[i], lwd = 2)
+legend("topright", legend = paste("u =", us), col = cols, lwd = 2, bty = "n")
+dev.off()
+
+message("Listo: figuras guardadas en ", normalizePath("figuras_tesis"))
+```
+
+## Referencias
+
+- Cressie, N. y Huang, H.-C. (1999). Classes of nonseparable, spatio-temporal stationary covariance functions. *Journal of the American Statistical Association*, 94, 1330-1340.
+- Gneiting, T. (2002). Nonseparable, stationary covariance functions for space-time data. *Journal of the American Statistical Association*, 97, 590-600.
+- De Iaco, S., Myers, D. E. y Posa, D. (2002). Nonseparable space-time covariance models: some parametric families. *Mathematical Geology*, 34, 23-42.
+- Ma, C. (2003). Spatio-temporal stationary covariance models. *Journal of Multivariate Analysis*, 86, 97-107.
+- Porcu et al. (2007), sobre covarianzas espacio-temporales basadas en la función de Dagum. *(completar la referencia con tu archivo .bib; clave original: `porcu2007mst`)*
+- Stein, M. L. (2005). Space-time covariance functions. *Journal of the American Statistical Association*, 100, 310-321.

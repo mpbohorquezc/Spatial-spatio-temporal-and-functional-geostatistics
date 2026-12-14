@@ -1,0 +1,25 @@
+project:
+  type: book
+  output-dir: docs
+
+book:
+  title: "Geoestadística"
+  chapters:
+    - index.qmd
+    - GeoEstad conGeoR.qmd
+    - GeoEstGeoR.qmd
+    - modelos_semivariograma.qmd
+    - Wendland.qmd
+    - Covarianzas-espacio-temporales.qmd
+    - covarianzas_tesis.qmd
+    - Mapas_superficies.qmd
+    - Simulacion_bogota_gstat.qmd
+    - SimuGaussBivSp.qmd
+
+format:
+  html:
+    theme: cosmo
+    code-fold: true
+    toc: true
+
+lang: es
